@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Merged with the generated Info.plist. Xcode has no build setting for this key. -->
+	<key>NSAudioCaptureUsageDescription</key>
+	<string>LyricsVisualizer listens to the song playing in Spotify or Music, on this Mac only, to follow the singer word by word. Nothing is recorded or sent.</string>
+</dict>
+</plist>

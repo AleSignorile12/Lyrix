@@ -1,0 +1,178 @@
+![Lyrix: Synced lyrics, word by word](.github/banner.gif)
+
+# Lyrix: Real-Time Synced Lyrics
+
+**Synced lyrics, word by word.** Lyrix follows the song playing in Spotify or Apple Music on your Mac and iPhone, highlights each line and word in time, and puts lyrics where you want them: full screen, a floating vinyl mini player, a click-through desktop overlay, Home Screen and desktop widgets, and Live Activities.
+
+### On the Mac
+
+<p align="center">
+  <img src=".github/screenshots/mac-stage-poster.png" width="49%" alt="Full Screen stage in Poster layout: bold edge-to-edge typography with bottom transport controls">
+  <img src=".github/screenshots/mac-stage-stardust.png" width="49%" alt="Full Screen stage in Stardust layout: particle word fill reacting in time with the demo song">
+</p>
+<p align="center">
+  <img src=".github/screenshots/mac-mini-vinyl.png" width="60%" alt="Floating Mini Player in Vinyl Card mode: 60 fps spinning vinyl record with live word-by-word lyrics and playback controls">
+</p>
+
+### On the iPhone & Widgets
+
+<p align="center">
+  <img src=".github/screenshots/ios-now-playing.png" width="32%" alt="iPhone app showing the built-in demo song with Spotify and Apple Music switcher and synced scrolling lyrics">
+  <img src=".github/screenshots/ios-widgets.png" width="32%" alt="iPhone Home Screen with the dedicated Vinyl widget, Small Synced Lyrics widget, and Medium Synced Lyrics widget">
+</p>
+
+<sub>Screenshots are captured with the built-in Demo song (original lyrics written for this app).</sub>
+
+- **Platforms:** macOS 26.0+ (main app + Desktop Widgets) and iOS 26.0+ (companion app + Home Screen Widgets + Live Activities).
+- **Language:** Swift 6 (`MainActor` default isolation) with SwiftUI, Core Animation, CoreText, Metal shaders, Core Audio, ScriptingBridge, WidgetKit, and ActivityKit. One third-party dependency on iOS: the official `SpotifyiOS.xcframework` for App Remote playback.
+- **Privacy:** everything runs locally on your device. No accounts, no analytics, no backend (see [Privacy](PRIVACY.md)).
+- **Status:** 129 unit tests passing across 31 suites; Release builds archived and signed for TestFlight (see [Status](#status-what-is-verified-and-what-isnt)).
+
+---
+
+## Contents
+
+1. [What it does](#what-it-does)
+2. [How it works](#how-it-works)
+3. [Display modes](#display-modes)
+4. [Word timing & Follow the singer](#word-timing--follow-the-singer)
+5. [Privacy](#privacy)
+6. [Technologies](#technologies)
+7. [Project structure](#project-structure)
+8. [Build and test](#build-and-test)
+9. [Status: what is verified and what isn't](#status-what-is-verified-and-what-isnt)
+
+---
+
+## What it does
+
+- **Follows Spotify and Apple Music** on macOS via sandboxed ScriptingBridge (`com.apple.security.scripting-targets`) and playback notifications — never launching a closed player on its own.
+- **Word-by-word highlighting** on every song, using Core Animation masks so the fill stays smooth with minimal CPU cost.
+- **Click any line to seek** the player straight to that moment, and adjust timing per song (`− / +`, `⌘[` / `⌘]`, remembered on disk).
+- **Built-in Demo mode** (`Lyrics → Play Demo`, `⇧⌘D`) with original lyrics written for the app, so you can test every mode offline without a music account.
+- **Local `.lrc` import** (`File → Open Lyrics File…`, `⌘O`, or drag-and-drop), plus an alternative-version picker (`Lyrics → Choose Other Lyrics…`) when recordings differ in length.
+- **iPhone companion** with Apple Music and Spotify App Remote playback, Lock Screen / Dynamic Island Live Activities, and two separate Home Screen widgets (**Synced Lyrics** + **Vinyl**).
+
+---
+
+## How it works
+
+On macOS, a single playback clock (`PlaybackClock`) combines distributed notifications for instant track/state changes with lightweight ScriptingBridge polling, local timestamp interpolation, a 50 ms snap threshold, and a 300 ms confirmation read after seeks or play/pause. Views wake only when lines or words need updating instead of redrawing on every frame.
+
+```mermaid
+flowchart LR
+    Players["Spotify / Music / Demo<br/>PlayerSource"] --> Clock["PlaybackClock<br/>interpolation · 50 ms snap"]
+    Clock --> Lyrics["LyricsStore<br/>Cache · LRCLIB · .lrc"]
+    Tap["Core Audio Tap<br/>(optional, on-device)"] --> Voice["VoiceFollower &<br/>MusicPulse"]
+    Lyrics --> Word["WordTiming<br/>syllable / voice alignment"]
+    Voice -.-> Word
+    Clock --> UI["Control Center · Full Screen<br/>Mini Player · Desktop Overlay"]
+    Word --> UI
+    Clock --> Widgets["WidgetSync<br/>Synced Lyrics & Vinyl widgets"]
+```
+
+---
+
+## Display modes
+
+On macOS, three modes outside the Control Center (one active at a time):
+
+1. **Full Screen (`⇧⌘F`)** — record-sleeve typography tinted from the album cover (or custom colours, images, and videos). Layouts include **Poster** (edge-to-edge rows), **Stardust** (particle text fill), **Word**, and **Lines**, with combinable row animations and optional music-reactive visuals.
+2. **Mini Player (`⇧⌘M`)** — always-on-top floating window available across all Spaces, either as a **Vinyl Card** (60 fps spinning record with real cover art and word-by-word lyrics) or compact stage view.
+3. **Desktop Overlay** — borderless, non-activating `NSPanel` floating over other apps, with high-contrast backing, adjustable size (24–96 pt), and drag-to-reposition.
+
+Plus two WidgetKit widgets shared across macOS and iOS:
+
+- **Synced Lyrics** (Small & Medium): shows the active line, upcoming line, progress bar, album art, and interactive playback controls.
+- **Vinyl** (Small): a dedicated spinning-record widget on its own timeline so lyric changes never interrupt its rotation.
+
+---
+
+## Word timing & Follow the singer
+
+Enhanced LRC files with per-word or per-syllable tags (`<mm:ss.xx>`) are used directly. For standard line-timed LRC files, Lyrix estimates per-word durations by syllable count (with English/Italian rules).
+
+Optionally, turning on **Settings → Timing → Follow the singer** attaches a local Core Audio tap to Spotify or Music only, runs Apple's on-device voice isolation to detect singing vs. pauses every 20 ms, pauses the word fill when the singer pauses, and caches only the detected timing intervals locally for repeated lines and future listens.
+
+---
+
+## Privacy
+
+Full privacy policy: **[PRIVACY.md](PRIVACY.md)**.
+
+- Everything runs locally on your device. No accounts, no analytics, no advertising, and no backend server.
+- To find lyrics, Lyrix sends only the song's title, artist, and duration to [LRCLIB](https://lrclib.net) with a generic `User-Agent` and no cookies.
+- For Spotify tracks on macOS, album art is fetched from Spotify's image host (`i.scdn.co`) using the link Spotify provides.
+- Setting the `OFFLINE_ONLY` Swift compilation condition disables all network requests (local cache and `.lrc` files only).
+- Audio capture (if enabled) never records, stores, or transmits audio.
+
+---
+
+## Technologies
+
+- **UI & Graphics:** SwiftUI, AppKit (`NSPanel` / `NSWindow`), Core Animation (`CALayer` mask fills), CoreText, Metal shaders (`StageVisuals`)
+- **Audio & Sync:** ScriptingBridge, `DistributedNotificationCenter`, Core Audio process tap, Apple on-device voice isolation, `MediaPlayer` (`MPMusicPlayerController`), `SpotifyiOS.xcframework`
+- **Extensions:** WidgetKit (`AppIntent` / `AudioPlaybackIntent`), ActivityKit (Live Activities & Dynamic Island)
+- **Testing:** Swift Testing (`129 tests` across `31 suites`)
+
+---
+
+## Project structure
+
+```text
+Lyrix/
+├── LyricsVisualizer/             macOS app: Control Center, PlaybackClock, LRCLIB,
+│                                 WordTiming, VoiceFollower, Stage layouts, Overlay, MiniVinylView
+├── LyricsVisualizerWidgets/      macOS Desktop Widgets (Synced Lyrics + Vinyl)
+├── LyricsVisualizerIOS/          iOS companion app (Apple Music, Spotify App Remote, Live Activities)
+├── LyricsVisualizerIOSWidgets/   iOS Home Screen Widgets (Synced Lyrics + Vinyl) & Live Activity UI
+├── Shared/                       WidgetSnapshot, VinylWidget, ActivityKit attributes & intents
+├── LyricsVisualizerTests/        129 Swift Testing unit tests (31 suites)
+├── Config/                       Info.plist & entitlements for macOS, iOS, and widget extensions
+├── Frameworks/                   SpotifyiOS.xcframework (iOS App Remote SDK)
+├── LyricsVisualizer.xcodeproj    Xcode project (internal target/bundle names kept for compatibility)
+├── PRIVACY.md                    App Store Connect privacy policy
+├── LICENSE                       Business Source License 1.1
+└── .github/                      Banner GIF and README screenshots
+```
+
+---
+
+## Build and test
+
+Requirements: Xcode 27+ on macOS 26+. Open `LyricsVisualizer.xcodeproj`, pick the **LyricsVisualizer** (macOS) or **LyricsVisualizerIOS** (iOS) scheme, and run with your own signing team. The project, targets, and bundle IDs keep the original internal name (`LyricsVisualizer`); the app displays as **Lyrix** under its icon.
+
+From the command line (prefix with `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` if `xcode-select` points to Command Line Tools):
+
+```bash
+xcodebuild -project LyricsVisualizer.xcodeproj -scheme LyricsVisualizer -derivedDataPath build/DerivedData build
+```
+
+```bash
+xcodebuild -project LyricsVisualizer.xcodeproj -scheme LyricsVisualizer -derivedDataPath build/DerivedDataTest test
+```
+
+To build completely offline (no LRCLIB or artwork network calls), add `OFFLINE_ONLY` to `SWIFT_ACTIVE_COMPILATION_CONDITIONS`.
+
+---
+
+## Status: what is verified and what isn't
+
+Current build: `0.1 (1)`.
+
+**Verified**
+
+- macOS app + macOS widgets and iOS app + iOS widgets compile cleanly in both Debug and Release archive configurations.
+- All **129 unit tests across 31 suites** pass on macOS (LRC parser, playback clock rules, contrast ratios, LRCLIB retries, word timing, beat detector, stage shaders, custom colours, background media, Stardust layout, and widget timelines).
+- Live macOS playback sync measured on Spotify and Apple Music; Demo mode, per-song timing offset, `.lrc` file import, Desktop Overlay, Full Screen layouts, and Mini Player tested on macOS.
+- iOS app, Home Screen widgets, and Live Activities verified in simulator and on physical iPhone.
+
+**Not verified yet**
+
+- External TestFlight Beta App Review approval (first build ready to submit).
+- Full VoiceOver and Reduce Motion / Increase Contrast pass on all recently added stage views.
+- Real singing accuracy of *Follow the singer* across a wide library (benchmarked on synthetic vocal mixes so far).
+
+---
+
+© 2026 Alessandro Signorile. All rights reserved.

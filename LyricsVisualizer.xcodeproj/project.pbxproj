@@ -1,0 +1,824 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		C1000000000000000000C011 /* LyricsVisualizerWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = C1000000000000000000C001 /* LyricsVisualizerWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		D1000000000000000000D021 /* SpotifyiOS.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = D1000000000000000000D020 /* SpotifyiOS.xcframework */; };
+		D1000000000000000000D022 /* SpotifyiOS.xcframework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = D1000000000000000000D020 /* SpotifyiOS.xcframework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		E1000000000000000000E011 /* LyricsVisualizerIOSWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = E1000000000000000000E001 /* LyricsVisualizerIOSWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		B1000000000000000000B00B /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A1000000000000000000A009 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A1000000000000000000A006;
+			remoteInfo = LyricsVisualizer;
+		};
+		C1000000000000000000C00B /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A1000000000000000000A009 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = C1000000000000000000C006;
+			remoteInfo = LyricsVisualizerWidgets;
+		};
+		E1000000000000000000E00B /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A1000000000000000000A009 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = E1000000000000000000E006;
+			remoteInfo = LyricsVisualizerIOSWidgets;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		C1000000000000000000C012 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				C1000000000000000000C011 /* LyricsVisualizerWidgets.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D1000000000000000000D023 /* Embed Frameworks */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 10;
+			files = (
+				D1000000000000000000D022 /* SpotifyiOS.xcframework in Embed Frameworks */,
+			);
+			name = "Embed Frameworks";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E1000000000000000000E012 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				E1000000000000000000E011 /* LyricsVisualizerIOSWidgets.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		A1000000000000000000A001 /* LyricsVisualizer.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = LyricsVisualizer.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A1000000000000000000A010 /* LyricsVisualizer.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = LyricsVisualizer.entitlements; sourceTree = "<group>"; };
+		B1000000000000000000B001 /* LyricsVisualizerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = LyricsVisualizerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		C1000000000000000000C001 /* LyricsVisualizerWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = LyricsVisualizerWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		D1000000000000000000D001 /* LyricsVisualizerIOS.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = LyricsVisualizerIOS.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		D1000000000000000000D020 /* SpotifyiOS.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = SpotifyiOS.xcframework; path = Frameworks/SpotifyiOS.xcframework; sourceTree = "<group>"; };
+		E1000000000000000000E001 /* LyricsVisualizerIOSWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = LyricsVisualizerIOSWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		A1000000000000000000A002 /* LyricsVisualizer */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = LyricsVisualizer;
+			sourceTree = "<group>";
+		};
+		B1000000000000000000B002 /* LyricsVisualizerTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = LyricsVisualizerTests;
+			sourceTree = "<group>";
+		};
+		C1000000000000000000C002 /* LyricsVisualizerWidgets */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = LyricsVisualizerWidgets;
+			sourceTree = "<group>";
+		};
+		D1000000000000000000D002 /* LyricsVisualizerIOS */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = LyricsVisualizerIOS;
+			sourceTree = "<group>";
+		};
+		E1000000000000000000E002 /* LyricsVisualizerIOSWidgets */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = LyricsVisualizerIOSWidgets;
+			sourceTree = "<group>";
+		};
+		S1000000000000000000S002 /* Shared */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Shared;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		A1000000000000000000A003 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B1000000000000000000B003 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C1000000000000000000C003 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D1000000000000000000D003 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D1000000000000000000D021 /* SpotifyiOS.xcframework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E1000000000000000000E003 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		A1000000000000000000A004 = {
+			isa = PBXGroup;
+			children = (
+				A1000000000000000000A010 /* LyricsVisualizer.entitlements */,
+				S1000000000000000000S002 /* Shared */,
+				A1000000000000000000A002 /* LyricsVisualizer */,
+				C1000000000000000000C002 /* LyricsVisualizerWidgets */,
+				D1000000000000000000D002 /* LyricsVisualizerIOS */,
+				D1000000000000000000D020 /* SpotifyiOS.xcframework */,
+				E1000000000000000000E002 /* LyricsVisualizerIOSWidgets */,
+				B1000000000000000000B002 /* LyricsVisualizerTests */,
+				A1000000000000000000A005 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		A1000000000000000000A005 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				A1000000000000000000A001 /* LyricsVisualizer.app */,
+				C1000000000000000000C001 /* LyricsVisualizerWidgets.appex */,
+				D1000000000000000000D001 /* LyricsVisualizerIOS.app */,
+				E1000000000000000000E001 /* LyricsVisualizerIOSWidgets.appex */,
+				B1000000000000000000B001 /* LyricsVisualizerTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		A1000000000000000000A006 /* LyricsVisualizer */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A1000000000000000000A00A /* Build configuration list for PBXNativeTarget "LyricsVisualizer" */;
+			buildPhases = (
+				A1000000000000000000A007 /* Sources */,
+				A1000000000000000000A003 /* Frameworks */,
+				A1000000000000000000A008 /* Resources */,
+				C1000000000000000000C012 /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				C1000000000000000000C00A /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				A1000000000000000000A002 /* LyricsVisualizer */,
+				S1000000000000000000S002 /* Shared */,
+			);
+			name = LyricsVisualizer;
+			packageProductDependencies = (
+			);
+			productName = LyricsVisualizer;
+			productReference = A1000000000000000000A001 /* LyricsVisualizer.app */;
+			productType = "com.apple.product-type.application";
+		};
+		B1000000000000000000B006 /* LyricsVisualizerTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B1000000000000000000B00E /* Build configuration list for PBXNativeTarget "LyricsVisualizerTests" */;
+			buildPhases = (
+				B1000000000000000000B007 /* Sources */,
+				B1000000000000000000B003 /* Frameworks */,
+				B1000000000000000000B008 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				B1000000000000000000B00A /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				B1000000000000000000B002 /* LyricsVisualizerTests */,
+			);
+			name = LyricsVisualizerTests;
+			packageProductDependencies = (
+			);
+			productName = LyricsVisualizerTests;
+			productReference = B1000000000000000000B001 /* LyricsVisualizerTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		C1000000000000000000C006 /* LyricsVisualizerWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C1000000000000000000C00D /* Build configuration list for PBXNativeTarget "LyricsVisualizerWidgets" */;
+			buildPhases = (
+				C1000000000000000000C007 /* Sources */,
+				C1000000000000000000C003 /* Frameworks */,
+				C1000000000000000000C008 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				C1000000000000000000C002 /* LyricsVisualizerWidgets */,
+				S1000000000000000000S002 /* Shared */,
+			);
+			name = LyricsVisualizerWidgets;
+			packageProductDependencies = (
+			);
+			productName = LyricsVisualizerWidgets;
+			productReference = C1000000000000000000C001 /* LyricsVisualizerWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		D1000000000000000000D006 /* LyricsVisualizerIOS */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = D1000000000000000000D00A /* Build configuration list for PBXNativeTarget "LyricsVisualizerIOS" */;
+			buildPhases = (
+				D1000000000000000000D007 /* Sources */,
+				D1000000000000000000D003 /* Frameworks */,
+				D1000000000000000000D008 /* Resources */,
+				D1000000000000000000D023 /* Embed Frameworks */,
+				E1000000000000000000E012 /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				E1000000000000000000E00A /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				D1000000000000000000D002 /* LyricsVisualizerIOS */,
+				S1000000000000000000S002 /* Shared */,
+			);
+			name = LyricsVisualizerIOS;
+			packageProductDependencies = (
+			);
+			productName = LyricsVisualizerIOS;
+			productReference = D1000000000000000000D001 /* LyricsVisualizerIOS.app */;
+			productType = "com.apple.product-type.application";
+		};
+		E1000000000000000000E006 /* LyricsVisualizerIOSWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = E1000000000000000000E00D /* Build configuration list for PBXNativeTarget "LyricsVisualizerIOSWidgets" */;
+			buildPhases = (
+				E1000000000000000000E007 /* Sources */,
+				E1000000000000000000E003 /* Frameworks */,
+				E1000000000000000000E008 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				E1000000000000000000E002 /* LyricsVisualizerIOSWidgets */,
+				S1000000000000000000S002 /* Shared */,
+			);
+			name = LyricsVisualizerIOSWidgets;
+			packageProductDependencies = (
+			);
+			productName = LyricsVisualizerIOSWidgets;
+			productReference = E1000000000000000000E001 /* LyricsVisualizerIOSWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		A1000000000000000000A009 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2720;
+				LastUpgradeCheck = 2720;
+				TargetAttributes = {
+					A1000000000000000000A006 = {
+						CreatedOnToolsVersion = 27.2;
+					};
+					B1000000000000000000B006 = {
+						CreatedOnToolsVersion = 27.2;
+						TestTargetID = A1000000000000000000A006;
+					};
+					C1000000000000000000C006 = {
+						CreatedOnToolsVersion = 27.2;
+					};
+					D1000000000000000000D006 = {
+						CreatedOnToolsVersion = 27.2;
+					};
+					E1000000000000000000E006 = {
+						CreatedOnToolsVersion = 27.2;
+					};
+				};
+			};
+			buildConfigurationList = A1000000000000000000A00B /* Build configuration list for PBXProject "LyricsVisualizer" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = A1000000000000000000A004;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = A1000000000000000000A005 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				A1000000000000000000A006 /* LyricsVisualizer */,
+				C1000000000000000000C006 /* LyricsVisualizerWidgets */,
+				D1000000000000000000D006 /* LyricsVisualizerIOS */,
+				E1000000000000000000E006 /* LyricsVisualizerIOSWidgets */,
+				B1000000000000000000B006 /* LyricsVisualizerTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		A1000000000000000000A008 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B1000000000000000000B008 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C1000000000000000000C008 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D1000000000000000000D008 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E1000000000000000000E008 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		A1000000000000000000A007 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B1000000000000000000B007 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C1000000000000000000C007 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D1000000000000000000D007 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E1000000000000000000E007 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		B1000000000000000000B00A /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A1000000000000000000A006 /* LyricsVisualizer */;
+			targetProxy = B1000000000000000000B00B /* PBXContainerItemProxy */;
+		};
+		C1000000000000000000C00A /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = C1000000000000000000C006 /* LyricsVisualizerWidgets */;
+			targetProxy = C1000000000000000000C00B /* PBXContainerItemProxy */;
+		};
+		E1000000000000000000E00A /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = E1000000000000000000E006 /* LyricsVisualizerIOSWidgets */;
+			targetProxy = E1000000000000000000E00B /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		A1000000000000000000A00C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		A1000000000000000000A00D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+			};
+			name = Release;
+		};
+		A1000000000000000000A00E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = LyricsVisualizer.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = V3VQ48386G;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Config/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Lyrix;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.music";
+				INFOPLIST_KEY_NSAppleEventsUsageDescription = "LyricsVisualizer reads the song playing in Spotify or Music to show its lyrics in time. Only the song's title, artist and length are sent to LRCLIB to find lyrics, and Spotify album art is loaded from Spotify.";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.alessandrosignorile.LyricsVisualizer;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		A1000000000000000000A00F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = LyricsVisualizer.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = V3VQ48386G;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Config/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Lyrix;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.music";
+				INFOPLIST_KEY_NSAppleEventsUsageDescription = "LyricsVisualizer reads the song playing in Spotify or Music to show its lyrics in time. Only the song's title, artist and length are sent to LRCLIB to find lyrics, and Spotify album art is loaded from Spotify.";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.alessandrosignorile.LyricsVisualizer;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		B1000000000000000000B00C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = V3VQ48386G;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.alessandrosignorile.LyricsVisualizerTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_VERSION = 6.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/LyricsVisualizer.app/Contents/MacOS/LyricsVisualizer";
+			};
+			name = Debug;
+		};
+		B1000000000000000000B00D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = V3VQ48386G;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.alessandrosignorile.LyricsVisualizerTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_VERSION = 6.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/LyricsVisualizer.app/Contents/MacOS/LyricsVisualizer";
+			};
+			name = Release;
+		};
+		C1000000000000000000C00E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Config/LyricsVisualizerWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = V3VQ48386G;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/Widgets-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Lyrix Widgets";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.alessandrosignorile.LyricsVisualizer.Widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		C1000000000000000000C00F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Config/LyricsVisualizerWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = V3VQ48386G;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/Widgets-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Lyrix Widgets";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.alessandrosignorile.LyricsVisualizer.Widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		D1000000000000000000D00E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Config/LyricsVisualizerIOS.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = V3VQ48386G;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/IOS-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Lyrix;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.music";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.alessandrosignorile.LyricsVisualizer.iOS;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		D1000000000000000000D00F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Config/LyricsVisualizerIOS.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = V3VQ48386G;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/IOS-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Lyrix;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.music";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.alessandrosignorile.LyricsVisualizer.iOS;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		E1000000000000000000E00E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Config/LyricsVisualizerIOSWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = V3VQ48386G;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/IOSWidgets-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Lyrix;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.alessandrosignorile.LyricsVisualizer.iOS.Widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		E1000000000000000000E00F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Config/LyricsVisualizerIOSWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = V3VQ48386G;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/IOSWidgets-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Lyrix;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.alessandrosignorile.LyricsVisualizer.iOS.Widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		A1000000000000000000A00A /* Build configuration list for PBXNativeTarget "LyricsVisualizer" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A1000000000000000000A00E /* Debug */,
+				A1000000000000000000A00F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A1000000000000000000A00B /* Build configuration list for PBXProject "LyricsVisualizer" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A1000000000000000000A00C /* Debug */,
+				A1000000000000000000A00D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B1000000000000000000B00E /* Build configuration list for PBXNativeTarget "LyricsVisualizerTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B1000000000000000000B00C /* Debug */,
+				B1000000000000000000B00D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		C1000000000000000000C00D /* Build configuration list for PBXNativeTarget "LyricsVisualizerWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C1000000000000000000C00E /* Debug */,
+				C1000000000000000000C00F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		D1000000000000000000D00A /* Build configuration list for PBXNativeTarget "LyricsVisualizerIOS" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D1000000000000000000D00E /* Debug */,
+				D1000000000000000000D00F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		E1000000000000000000E00D /* Build configuration list for PBXNativeTarget "LyricsVisualizerIOSWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				E1000000000000000000E00E /* Debug */,
+				E1000000000000000000E00F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = A1000000000000000000A009 /* Project object */;
+}
