@@ -7,18 +7,22 @@
 ### On the Mac
 
 <p align="center">
-  <img src=".github/screenshots/mac-stage-poster.png" width="49%" alt="Full Screen stage in Poster layout: bold edge-to-edge typography with bottom transport controls">
-  <img src=".github/screenshots/mac-stage-stardust.png" width="49%" alt="Full Screen stage in Stardust layout: particle word fill reacting in time with the demo song">
+  <img src=".github/screenshots/mac-now-playing.png" width="49%" alt="Mac Control Center in dark mode: album art, playback controls, synced lyrics scrolling to centre, and per-song timing offset">
+  <img src=".github/screenshots/mac-fullscreen-studio.png" width="49%" alt="Full Screen customization page: live preview, Poster, Word, Lines, and Stardust layouts, display typefaces, and background picker">
 </p>
 <p align="center">
-  <img src=".github/screenshots/mac-mini-vinyl.png" width="60%" alt="Floating Mini Player in Vinyl Card mode: 60 fps spinning vinyl record with live word-by-word lyrics and playback controls">
+  <img src=".github/screenshots/mac-stage-poster.png" width="49%" alt="Full Screen stage in Poster layout: bold edge-to-edge typography tinted from the cover with bottom transport controls">
+  <img src=".github/screenshots/mac-stage-stardust.png" width="49%" alt="Full Screen stage in Stardust layout on dark backdrop: particle word fill lighting up in time with the song">
+</p>
+<p align="center">
+  <img src=".github/screenshots/mac-mini-and-widgets.png" width="82%" alt="Floating 60 fps Vinyl Mini Player and Desktop Widgets: dedicated Vinyl widget, Small Synced Lyrics, and Medium Synced Lyrics">
 </p>
 
 ### On the iPhone & Widgets
 
 <p align="center">
-  <img src=".github/screenshots/ios-now-playing.png" width="32%" alt="iPhone app showing the built-in demo song with Spotify and Apple Music switcher and synced scrolling lyrics">
-  <img src=".github/screenshots/ios-widgets.png" width="32%" alt="iPhone Home Screen with the dedicated Vinyl widget, Small Synced Lyrics widget, and Medium Synced Lyrics widget">
+  <img src=".github/screenshots/ios-now-playing.png" width="30%" alt="iPhone app showing the built-in demo song with Spotify and Apple Music switcher and synced scrolling lyrics">
+  <img src=".github/screenshots/ios-widgets.png" width="30%" alt="iPhone Home Screen with the dedicated Vinyl widget, Small Synced Lyrics widget, and Medium Synced Lyrics widget">
 </p>
 
 <sub>Screenshots are captured with the built-in Demo song (original lyrics written for this app).</sub>
