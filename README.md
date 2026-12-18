@@ -7,15 +7,15 @@
 ### On the Mac
 
 <p align="center">
-  <img src=".github/screenshots/mac-now-playing.png" width="49%" alt="Mac Control Center in dark mode: album art, playback controls, synced lyrics scrolling to centre, and per-song timing offset">
-  <img src=".github/screenshots/mac-fullscreen-studio.png" width="49%" alt="Full Screen customization page: live preview, Poster, Word, Lines, and Stardust layouts, display typefaces, and background picker">
+  <img src=".github/screenshots/mac-stardust-aurora.png" width="49%" alt="Full Screen Stardust mode over the Aurora Metal shader: particle typography lighting up word by word">
+  <img src=".github/screenshots/mac-stardust-space.png" width="49%" alt="Full Screen Stardust mode over the Deep Space Metal shader: nebula bands, streaking stars, and live particle lyrics">
 </p>
 <p align="center">
-  <img src=".github/screenshots/mac-stage-poster.png" width="49%" alt="Full Screen stage in Poster layout: bold edge-to-edge typography tinted from the cover with bottom transport controls">
-  <img src=".github/screenshots/mac-stage-stardust.png" width="49%" alt="Full Screen stage in Stardust layout on dark backdrop: particle word fill lighting up in time with the song">
+  <img src=".github/screenshots/mac-stardust-horizon.png" width="49%" alt="Full Screen Stardust mode over the Horizon Metal shader: retro striped sun, glowing grid, and particle word fill">
+  <img src=".github/screenshots/mac-fullscreen-studio.png" width="49%" alt="Full Screen customization studio with Stardust mode, Silk moving light preview, and 15 display typefaces">
 </p>
 <p align="center">
-  <img src=".github/screenshots/mac-mini-and-widgets.png" width="82%" alt="Floating 60 fps Vinyl Mini Player and Desktop Widgets: dedicated Vinyl widget, Small Synced Lyrics, and Medium Synced Lyrics">
+  <img src=".github/screenshots/mac-mini-and-widgets.png" width="82%" alt="Floating 60 fps Vinyl Mini Player and Desktop Widgets over Aurora moving light">
 </p>
 
 ### On the iPhone & Widgets
@@ -30,7 +30,7 @@
 - **Platforms:** macOS 26.0+ (main app + Desktop Widgets) and iOS 26.0+ (companion app + Home Screen Widgets + Live Activities).
 - **Language:** Swift 6 (`MainActor` default isolation) with SwiftUI, Core Animation, CoreText, Metal shaders, Core Audio, ScriptingBridge, WidgetKit, and ActivityKit. One third-party dependency on iOS: the official `SpotifyiOS.xcframework` for App Remote playback.
 - **Privacy:** everything runs locally on your device. No accounts, no analytics, no backend (see [Privacy](PRIVACY.md)).
-- **Status:** 129 unit tests passing across 31 suites; Release builds archived and signed for TestFlight (see [Status](#status-what-is-verified-and-what-isnt)).
+- **Status:** 129 unit tests passing across 31 suites; live on [External TestFlight](https://testflight.apple.com/join/AVmcdYcA) (`0.1 (2)`).
 
 ---
 
@@ -81,7 +81,7 @@ flowchart LR
 
 On macOS, three modes outside the Control Center (one active at a time):
 
-1. **Full Screen (`⇧⌘F`)** — record-sleeve typography tinted from the album cover (or custom colours, images, and videos). Layouts include **Poster** (edge-to-edge rows), **Stardust** (particle text fill), **Word**, and **Lines**, with combinable row animations and optional music-reactive visuals.
+1. **Full Screen (`⇧⌘F`)** — music-reactive stage with 22 custom Metal moving-light visuals (**Beam**, **Aurora**, **Deep Space**, **Horizon**, **Silk**, and more), custom colours, images, or videos. Layouts include **Stardust** (hand-drawn chalk particle typography that morphs into a spinning vinyl record between lines), **Poster** (edge-to-edge rows), **Word**, and **Lines**, with 15 display typefaces and combinable row animations.
 2. **Mini Player (`⇧⌘M`)** — always-on-top floating window available across all Spaces, either as a **Vinyl Card** (60 fps spinning record with real cover art and word-by-word lyrics) or compact stage view.
 3. **Desktop Overlay** — borderless, non-activating `NSPanel` floating over other apps, with high-contrast backing, adjustable size (24–96 pt), and drag-to-reposition.
 
@@ -162,18 +162,18 @@ To build completely offline (no LRCLIB or artwork network calls), add `OFFLINE_O
 
 ## Status: what is verified and what isn't
 
-Current build: `0.1 (1)`.
+Current build: `0.1 (2)`.
 
 **Verified**
 
 - macOS app + macOS widgets and iOS app + iOS widgets compile cleanly in both Debug and Release archive configurations.
+- Build `0.1 (2)` passed Beta App Review and is live on [External TestFlight](https://testflight.apple.com/join/AVmcdYcA).
 - All **129 unit tests across 31 suites** pass on macOS (LRC parser, playback clock rules, contrast ratios, LRCLIB retries, word timing, beat detector, stage shaders, custom colours, background media, Stardust layout, and widget timelines).
 - Live macOS playback sync measured on Spotify and Apple Music; Demo mode, per-song timing offset, `.lrc` file import, Desktop Overlay, Full Screen layouts, and Mini Player tested on macOS.
 - iOS app, Home Screen widgets, and Live Activities verified in simulator and on physical iPhone.
 
 **Not verified yet**
 
-- External TestFlight Beta App Review approval (first build ready to submit).
 - Full VoiceOver and Reduce Motion / Increase Contrast pass on all recently added stage views.
 - Real singing accuracy of *Follow the singer* across a wide library (benchmarked on synthetic vocal mixes so far).
 
