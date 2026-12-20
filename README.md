@@ -1,8 +1,8 @@
-![Lyrix: Synced lyrics, word by word](.github/banner.gif)
+![Lyrix: Music Visualizer](.github/banner.gif)
 
-# Lyrix: Real-Time Synced Lyrics
+# Lyrix: Music Visualizer
 
-**Synced lyrics, word by word.** Lyrix follows the song playing in Spotify or Apple Music on your Mac and iPhone, highlights each line and word in time, and puts lyrics where you want them: full screen, a floating vinyl mini player, a click-through desktop overlay, Home Screen and desktop widgets, and Live Activities.
+**Live lyrics, stage & widgets.** Lyrics that keep time with the song, word by word. Lyrix follows the song playing in Spotify or Apple Music on your Mac and lights up the lyrics word by word, in time with the singer. Full screen, a floating vinyl mini player, a desktop overlay and widgets.
 
 ### On the Mac
 
