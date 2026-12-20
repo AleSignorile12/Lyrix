@@ -259,7 +259,7 @@ struct AccessPrompt: View {
         } description: {
             Text(denied
                  ? "Turn on LyricsVisualizer for \(kind.rawValue) in System Settings → Privacy & Security → Automation."
-                 : "LyricsVisualizer reads the song playing in \(kind.rawValue) to show its lyrics in time. macOS will ask you once.")
+                 : "Lyrix reads the song playing in \(kind.rawValue) to show its lyrics in time. macOS will ask you once.")
         } actions: {
             if denied {
                 Button("Open System Settings") { model.openAutomationSettings() }

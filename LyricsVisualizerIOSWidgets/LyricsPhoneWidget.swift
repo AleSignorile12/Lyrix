@@ -106,7 +106,7 @@ struct LyricsPhoneWidgetView: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 7) {
                 coverArt(size: 24)
-                Text(snapshot.hasTrack ? snapshot.trackTitle : "LyricsVisualizer")
+                Text(snapshot.hasTrack ? snapshot.trackTitle : "Lyrix")
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(.white.opacity(0.85))
                     .lineLimit(1)
@@ -125,7 +125,7 @@ struct LyricsPhoneWidgetView: View {
         HStack(spacing: 14) {
             VStack(alignment: .leading, spacing: 6) {
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(snapshot.hasTrack ? snapshot.trackTitle : "LyricsVisualizer")
+                    Text(snapshot.hasTrack ? snapshot.trackTitle : "Lyrix")
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(.white.opacity(0.9))
                     if snapshot.hasTrack && !snapshot.artist.isEmpty && entry.headline != snapshot.artist {

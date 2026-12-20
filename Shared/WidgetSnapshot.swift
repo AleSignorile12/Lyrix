@@ -77,7 +77,7 @@ nonisolated struct WidgetSnapshot: Codable, Hashable, Sendable {
 
     static let preview = WidgetSnapshot(
         trackTitle: "Paper Lanterns",
-        artist: "LyricsVisualizer Demo",
+        artist: "Lyrix Demo",
         album: "Demo Session",
         isPlaying: true,
         position: 12,

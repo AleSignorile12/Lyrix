@@ -27,10 +27,10 @@
 
 <sub>Screenshots are captured with the built-in Demo song (original lyrics written for this app).</sub>
 
-- **Platforms:** macOS 26.0+ (main app + Desktop Widgets) and iOS 26.0+ (companion app + Home Screen Widgets + Live Activities).
+- **Platforms:** macOS 26.0+ (main app + Desktop Widgets) and iOS 26.0+ on iPhone (companion app + Home Screen Widgets + Live Activities).
 - **Language:** Swift 6 (`MainActor` default isolation) with SwiftUI, Core Animation, CoreText, Metal shaders, Core Audio, ScriptingBridge, WidgetKit, and ActivityKit. One third-party dependency on iOS: the official `SpotifyiOS.xcframework` for App Remote playback.
 - **Privacy:** everything runs locally on your device. No accounts, no analytics, no backend (see [Privacy](PRIVACY.md)).
-- **Status:** 129 unit tests passing across 31 suites; live on [External TestFlight](https://testflight.apple.com/join/AVmcdYcA); build `0.1 (3)` uploaded for macOS and iOS.
+- **Status:** 129 unit tests passing across 31 suites; live on [External TestFlight](https://testflight.apple.com/join/AVmcdYcA); macOS `0.1 (3)` and iOS `0.1 (4)` uploaded to App Store Connect.
 
 ---
 
@@ -162,13 +162,14 @@ To build completely offline (no LRCLIB or artwork network calls), add `OFFLINE_O
 
 ## Status: what is verified and what isn't
 
-Current build: `0.1 (3)`.
+Current builds: macOS `0.1 (3)`, iOS `0.1 (4)`.
 
 **Verified**
 
 - macOS app + macOS widgets and iOS app + iOS widgets compile cleanly in both Debug and Release archive configurations.
 - Build `0.1 (2)` passed Beta App Review and is live on [External TestFlight](https://testflight.apple.com/join/AVmcdYcA).
-- Build `0.1 (3)` (macOS and iOS, one shared bundle ID) uploaded to App Store Connect on 20 Dec 2026; not yet reviewed.
+- Builds macOS `0.1 (3)` and iOS `0.1 (4)` (one shared bundle ID; iOS is iPhone-only from build 4) uploaded to App Store Connect on 20 Dec 2026; not yet reviewed.
+- App Store texts and iPhone 6.9" screenshots are in [`AppStore/`](AppStore/AppStoreConnect.md).
 - All **129 unit tests across 31 suites** pass on macOS (LRC parser, playback clock rules, contrast ratios, LRCLIB retries, word timing, beat detector, stage shaders, custom colours, background media, Stardust layout, and widget timelines).
 - Live macOS playback sync measured on Spotify and Apple Music; Demo mode, per-song timing offset, `.lrc` file import, Desktop Overlay, Full Screen layouts, and Mini Player tested on macOS.
 - iOS app, Home Screen widgets, and Live Activities verified in simulator and on physical iPhone.
