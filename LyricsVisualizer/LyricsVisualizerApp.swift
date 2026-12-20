@@ -23,7 +23,7 @@ struct LyricsVisualizerApp: App {
 
     var body: some Scene {
         // The control center (owner requirement 1).
-        Window("LyricsVisualizer", id: AppState.mainWindow) {
+        Window("Lyrix", id: AppState.mainWindow) {
             ControlCenterView(app: app)
                 .onAppear(perform: Self.applyDebugAppearance)
         }
@@ -41,7 +41,7 @@ struct LyricsVisualizerApp: App {
             SettingsView(app: app)
         }
 
-        MenuBarExtra("LyricsVisualizer", systemImage: "quote.bubble", isInserted: $showMenuBarItem) {
+        MenuBarExtra("Lyrix", systemImage: "quote.bubble", isInserted: $showMenuBarItem) {
             MenuBarContent(app: app)
         }
         .menuBarExtraStyle(.menu)

@@ -102,7 +102,7 @@ nonisolated enum PlayerError: Error, Equatable {
         switch self {
         case .notRunning: "The player isn't running."
         case .permissionDenied: "Access was denied (error -1743). Turn it on in System Settings → Privacy & Security → Automation → LyricsVisualizer."
-        case .needsPermission: "LyricsVisualizer needs permission to read the player (error -1744)."
+        case .needsPermission: "Lyrix needs permission to read the player (error -1744)."
         case .timedOut: "The player didn't answer in time (error -1712)."
         case .noValue: "The player returned nothing (no track?)."
         case .appleEvent(let code): "Apple event failed with error \(code)."

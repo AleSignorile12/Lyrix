@@ -224,7 +224,7 @@ final class IOSPlayerModel {
         if isDemoMode {
             activeSource = .demo
             title = "Paper Lanterns (Demo)"
-            artist = "LyricsVisualizer"
+            artist = "Lyrix"
             album = "Demo Session"
             duration = 28
             demoAnchorPos = 0

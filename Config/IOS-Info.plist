@@ -8,7 +8,7 @@
 			<key>CFBundleTypeRole</key>
 			<string>Editor</string>
 			<key>CFBundleURLName</key>
-			<string>com.alessandrosignorile.LyricsVisualizer.iOS</string>
+			<string>com.alessandrosignorile.LyricsVisualizer</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>lyricsvisualizer</string>
@@ -22,10 +22,10 @@
 		<string>spotify</string>
 		<string>music</string>
 	</array>
+	<key>NSAppleMusicUsageDescription</key>
+	<string>Lyrix reads the song playing in Apple Music to show synced lyrics on your iPhone and its widgets. Only the song's title, artist and length are sent to LRCLIB to find lyrics.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
-	<key>NSAppleMusicUsageDescription</key>
-	<string>LyricsVisualizer reads the song playing in Apple Music to show synced lyrics on your iPhone and its widgets. Only the song's title, artist and length are sent to LRCLIB to find lyrics.</string>
 	<key>UILaunchScreen</key>
 	<dict/>
 	<key>UISupportedInterfaceOrientations</key>
