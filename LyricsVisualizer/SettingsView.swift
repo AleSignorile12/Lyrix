@@ -157,7 +157,7 @@ private struct AboutSettings: View {
     var body: some View {
         VStack(spacing: 10) {
             Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 72, height: 72)
-            Text("LyricsVisualizer").font(.title2.bold())
+            Text("Lyrix").font(.title2.bold())
             Text("Version \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "–")")
                 .foregroundStyle(.secondary)
             Text("Lyrics from LRCLIB (lrclib.net), a free community database. Only the song's title, artist and length are sent to find them. Spotify album art is loaded from Spotify's image server. No account, no tracking.")

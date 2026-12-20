@@ -123,7 +123,7 @@ struct LyricsDesktopWidgetView: View {
         VStack(alignment: .leading, spacing: 5) {
             HStack(spacing: 7) {
                 coverArt(size: 22)
-                Text(entry.snapshot.hasTrack ? entry.snapshot.trackTitle : "LyricsVisualizer")
+                Text(entry.snapshot.hasTrack ? entry.snapshot.trackTitle : "Lyrix")
                     .font(.system(size: 11, weight: .bold))
                     .foregroundStyle(.white.opacity(0.85))
                     .lineLimit(1)
