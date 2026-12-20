@@ -19,7 +19,7 @@ Alternativa più breve: `Synced lyrics, word by word` (vera su Mac; su iPhone l'
 
 **Privacy Policy URL**
 ```
-https://github.com/AleSignorile12/Lyrix/blob/main/PRIVACY.md
+https://github.com/AleSignorile12/Lyrix-Music-Visualizer/blob/main/PRIVACY.md
 ```
 
 **Copyright**
@@ -71,7 +71,7 @@ lyrics,karaoke,sing along,lrc,widget,lock screen,live activity,now playing,song 
 
 **Support URL**
 ```
-https://github.com/AleSignorile12/Lyrix
+https://github.com/AleSignorile12/Lyrix-Music-Visualizer
 ```
 
 **Marketing URL** (facoltativo) — stesso link, oppure lascia vuoto.
