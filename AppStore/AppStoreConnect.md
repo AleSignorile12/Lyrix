@@ -9,7 +9,7 @@ I limiti di caratteri sono stati controllati con uno script (vedi in fondo).
 
 **Name** — lascia quello già presente su App Store Connect.
 
-**Subtitle** (max 30)
+**Subtitle** (max 30) — su App Store Connect ora c'è `Live lyrics, stage & widgets` (lo usa anche il cartello finale del video Mac). Proposta alternativa:
 ```
 Synced lyrics for Mac & iPhone
 ```
@@ -76,9 +76,9 @@ https://github.com/AleSignorile12/Lyrix
 
 **Marketing URL** (facoltativo) — stesso link, oppure lascia vuoto.
 
-**Screenshots** — in `AppStore/screenshots/`, senza trasparenza, una cartella per misura (stesse 4 immagini: `01-synced-lyrics`, `02-home-screen-widgets`, `03-lock-screen-live-activity`, `04-tap-a-line`):
-- spazio **iPhone 6.9"**: `iphone-1320x2868` (se la rifiuta, `iphone-1290x2796` o `iphone-1260x2736`);
-- spazio **iPhone 6.5"**: `iphone-1284x2778` (se la rifiuta, `iphone-1242x2688`).
+**Screenshots iPhone** — caricati (4 di 10) nello spazio **iPhone with Dynamic Island**: `screenshots/iphone-1206x2622/01–04` (gli originali 1320 × 2868 sono in `screenshots/iphone-1320x2868`).
+
+**Header e Search Results (iOS)** — caricati: `creative/ios-header-5244x2950.png` e `creative/ios-search-results-3840x2560.png` (solo PNG, sotto 10 MB).
 Basta riempire uno dei due spazi; l'altro App Store Connect lo ricava. Niente iPad: dalla build 4 l'app iOS è solo per iPhone.
 Attenzione: la build 3 già caricata dichiara ancora l'iPad, quindi per l'App Store va inviata la build 4.
 
@@ -128,7 +128,9 @@ lyrics,karaoke,sing along,lrc,overlay,mini player,full screen,desktop widget,now
 
 **Support URL** — come per iOS.
 
-**Screenshots Mac** — non li ho rifatti: usa quelli Mac già pronti (servono 2880 × 1800, 2560 × 1600, 1440 × 900 o 1280 × 800).
+**Screenshots Mac** — caricati (6 di 10): `screenshots/mac-2880x1800/01–06`, riprese reali di Lyrix su sfondi resi con gli shader dell'app, titoli in Unbounded e testi in SF Pro.
+
+**App Preview Mac** — caricato (1 di 3): `preview/lyrix-mac-preview.mp4` (1920 × 1080, 30 fps, 27 s, H.264, 9 MB). La versione ad alta qualità è `preview/lyrix-mac-preview-hq.mp4` (78 MB): per usarla, trascinala tu nella pagina, perché il caricamento automatico accetta al massimo 10 MB.
 
 ---
 
