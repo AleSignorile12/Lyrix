@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>What Lyrix taught me</title>
+<meta name="description" content="How I built Lyrix, a Mac app that shows lyrics word by word in time with Spotify and Apple Music, and what I learned in thirteen days.">
+<meta property="og:title" content="What Lyrix taught me">
+<meta property="og:description" content="Thirteen days learning to follow a clock that isn’t mine.">
+<meta property="og:image" content="https://alesignorile12.github.io/Lyrix-Music-Visualizer/img/horizon.jpg">
+<link rel="icon" href="img/icon.png">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Syne:wght@800&display=swap">
+<style>
+@property --p{syntax:"<percentage>";inherits:false;initial-value:100%}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#14100e);--ink:light-dark(#17100b,#f7f1ec);--soft:light-dark(#62564e,#b9aca3);--line:light-dark(#e2dad4,#3a302a);--or:#fa6600;--on:#160a02;--hot:light-dark(#b94700,#ff8a3a);--night:#0b090c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.d,.big{font-family:Syne,"Arial Black",sans-serif;font-weight:800;line-height:1.05;margin:0;letter-spacing:-.02em}
+h2{font-size:clamp(30px,4.6vw,50px);max-width:20ch;text-wrap:balance}h3{font-size:20px;line-height:1.25;margin:0 0 6px}p{margin:0 0 12px;max-width:66ch}img{display:block;max-width:100%}
+a{color:inherit}:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+.band{padding:clamp(48px,7vw,96px) max(5vw,16px)}.in{max-width:1240px;margin:auto}
+.lead{font-size:19px;margin:18px 0 36px;color:var(--soft)}.soft{color:var(--soft)}small,.cap{font-size:14px;line-height:1.45;color:var(--soft)}
+.or{background:var(--or);color:var(--on)}.or .lead{color:var(--on)}
+.night{background:var(--night);color:#f7f1ec;--soft:#b9aca3;--line:#372f38}
+
+header{background:var(--or);color:var(--on);display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1fr)}
+.say{padding:clamp(28px,4vw,56px) max(4vw,16px) 36px max(5vw,16px);display:flex;flex-direction:column;justify-content:space-between;gap:36px}
+h1{font-size:clamp(44px,6.7vw,98px);line-height:.98}
+h1 span,.w{--p:100%;background:linear-gradient(90deg,var(--fg) calc(var(--p) - 1%),var(--dim) var(--p));-webkit-background-clip:text;background-clip:text;color:transparent}
+h1{--fg:#160a02;--dim:#a34608}h1 span{display:inline-block;padding-bottom:.08em;margin-bottom:-.08em}
+.who{display:flex;gap:14px;align-items:center;font-size:15px;line-height:1.35}.who img{width:56px;border-radius:13px}
+.say p{font-size:18px;margin:0;max-width:46ch}
+.art{min-height:clamp(420px,58vw,740px);background:#000 url(img/horizon.jpg) 50% 100%/118% auto no-repeat}
+nav{background:var(--on);color:#fff;overflow-x:auto}nav div{display:flex;max-width:1240px;margin:auto;padding:0 max(5vw,16px)}
+nav a{flex:1 0 92px;padding:14px 8px 14px 0;text-decoration:none;font-size:14px;line-height:1.3;color:#d8ccc4;border-top:4px solid #6b4a36}nav b{display:block;color:#fff;font-size:17px}nav a:hover,nav a:focus-visible{border-color:var(--or);color:#fff}
+
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(20px,3vw,44px)}.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(24px,4vw,64px)}
+.three>div{border-top:2px solid var(--ink);padding-top:14px}.or .three>div{border-color:var(--on)}
+dl{margin:0}dl div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:16px;padding:12px 0;border-top:1px solid var(--line)}dt{font-weight:600}dd{margin:0;color:var(--soft)}
+
+.day{display:grid;grid-template-columns:110px minmax(0,1.15fr) minmax(0,1fr);gap:clamp(18px,3vw,48px);padding:32px 0;border-top:1px solid var(--line)}
+.d{font-size:56px;color:var(--hot);line-height:.9}.d small{display:block;font:500 14px/1.4 "Instrument Sans",sans-serif;letter-spacing:0;margin-top:8px}
+.learn{font-weight:600;margin:0;padding-top:4px}.learn b{color:var(--hot)}.day img{border-radius:10px;width:100%}.day blockquote{margin:0;font:800 clamp(20px,2.2vw,27px)/1.2 Syne,sans-serif;text-wrap:balance}.day figure{margin:0}.day .cap{margin-top:10px}
+.phones{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+
+.prob{padding:44px 0;border-top:1px solid var(--line)}.prob:last-child{padding-bottom:0}
+.big{font-size:clamp(38px,5.4vw,68px);margin-bottom:12px}.big i{font-style:normal;color:#ff8a3a}
+.bar{margin:0 0 16px}.bar p{display:flex;justify-content:space-between;gap:12px;margin:0 0 6px;font-size:15px;max-width:none}.bar b{white-space:nowrap}.bar u{display:block;height:22px;background:#6d6170;border-radius:3px}.bar.hit u{background:var(--or)}
+svg{display:block;width:100%;height:270px;overflow:visible}svg text{font:14px "Instrument Sans",sans-serif;fill:#d9cfd6}
+.lab{background:#19151c;border-radius:14px;padding:clamp(16px,3vw,36px);margin-top:28px}
+.row{padding:16px 0;border-top:1px solid #372f38}.row p{margin:0 0 4px;font-size:15px;max-width:none;color:#cfc4cc}
+.tx{font:800 clamp(17px,3.1vw,38px)/1.2 Syne,sans-serif;--fg:#fff;--dim:#766a78}
+.voice{position:relative;height:34px;background:#2b2430;border-radius:4px;margin:6px 0 4px}.voice i{position:absolute;inset-block:0;background:#d9cfd6;border-radius:4px}.voice s{position:absolute;inset-block:-6px;width:3px;margin-left:-1px;background:var(--or)}
+.ctl{display:flex;gap:16px;align-items:center;margin-top:18px}button{font:600 16px "Instrument Sans",sans-serif;min-height:44px;padding:0 22px;border:0;border-radius:22px;background:var(--or);color:var(--on);cursor:pointer;min-width:96px}input[type=range]{flex:1;height:44px;accent-color:var(--or)}
+
+.box{padding:30px 22px;border-radius:10px;font:800 clamp(20px,2.6vw,30px)/1.2 Syne,sans-serif;margin-bottom:14px}.box span{display:block}
+ul{margin:0;padding:0;list-style:none}li{padding:14px 0;border-top:1px solid var(--line)}li b{display:block}
+.shots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(20px,3vw,40px)}.shots figure{margin:0}.shots img{border-radius:10px;width:100%;aspect-ratio:16/10;object-fit:cover}.shots img.fit{object-fit:contain;background:#241417}.shots figcaption{margin-top:12px}
+.go{display:inline-flex;align-items:center;min-height:48px;padding:0 26px;border-radius:24px;background:var(--on);color:#fff;text-decoration:none;font-weight:600}
+@media(max-width:800px){header,.two{grid-template-columns:minmax(0,1fr)}.art{min-height:62vw}.three{grid-template-columns:minmax(0,1fr)}.day{grid-template-columns:minmax(0,1fr)}.d{font-size:46px}.d small{display:inline;margin-left:10px}h1{font-size:clamp(44px,13.5vw,92px)}.phones{max-width:420px}}
+@media(max-width:520px){.shots{grid-template-columns:minmax(0,1fr)}dl div{grid-template-columns:minmax(0,1fr);gap:2px}}
+@media(prefers-reduced-motion:no-preference){h1 span{animation:sing var(--t) linear var(--w) backwards}@keyframes sing{from{--p:0%}to{--p:100%}}}
+</style></head><body>
+
+<header>
+<div class="say">
+<div class="who"><img src="img/icon.png" alt="Lyrix app icon"><div><b>Alessandro Signorile</b><br>Challenge 3, Apple Developer Academy, 9 to 22 December 2026</div></div>
+<h1 id="song" aria-label="Time is data, not a timer."></h1>
+<p>That is the main thing I learned building Lyrix, a Mac app that shows the lyrics of the song you’re playing and lights them up word by word, in time with Spotify or Apple Music.</p>
+</div>
+<div class="art" role="img" aria-label="Lyrix in full screen: large words made of specks filling in over a striped orange sun and a glowing grid"></div>
+</header>
+<nav aria-label="Jump to a day"><div id="nav"></div></nav>
+
+<main>
+<section class="band"><div class="in">
+<h2>I wanted to follow a clock that isn’t mine</h2>
+<p class="lead">My learning goal: keep a SwiftUI interface in sync with an external playback clock. Spotify and Music own the time. My app can only ask what it is, and the answer can be late.</p>
+<div class="three">
+<div><h3>Read a clock that’s not mine</h3><p>Ask another app for its position, and know when to distrust the answer.</p><p class="soft"><b>Where I got:</b> within 1.5 ms of the player’s own position, once a reading is confirmed.</p></div>
+<div><h3>Move words, not frames</h3><p>Fill each word at the right moment without redrawing the whole screen.</p><p class="soft"><b>Where I got:</b> 4.5% CPU while playing, down from 42%.</p></div>
+<div><h3>Stay readable for everyone</h3><p>Keep the text legible over any cover, any desktop and with motion turned off.</p><p class="soft"><b>Where I got:</b> contrast floors that tests check, so a new style can’t quietly break them.</p></div>
+</div></div></section>
+
+<section class="band or"><div class="in">
+<h2>Two apps showed me what “in time” feels like</h2>
+<p class="lead">I took apart only the lyrics screens of Apple Music and Spotify. One taught me precision, the other how to make lyrics belong to the song.</p>
+<div class="two" style="--line:#c24f00;--soft:#160a02">
+<div><h3>From Apple Music</h3><dl><div><dt>One line in focus</dt><dd>The current line stays centred, the rest steps back</dd></div><div><dt>Syllable fill</dt><dd>Progress moves inside the word, on every song</dd></div><div><dt>Dots in the breaks</dt><dd>Instrumental gaps never look empty or broken</dd></div></dl></div>
+<div><h3>From Spotify</h3><dl><div><dt>The cover’s colour</dt><dd>Every song gets its own background and ink</dd></div><div><dt>Tap a line to jump</dt><dd>Lyrics become a way to move through the song</dd></div><div><dt>Full screen</dt><dd>The card grows into a stage</dd></div></dl></div>
+</div>
+<p style="margin:36px 0 0;font-size:19px;max-width:62ch"><b>My challenge response:</b> I will create a lyrics experience for macOS that follows the singer, word by word, taking inspiration from Apple Music and Spotify, to learn how to keep a SwiftUI interface in sync with an external playback clock.</p>
+</div></section>
+
+<section class="band"><div class="in"><h2>Thirteen days, from a question to TestFlight</h2><p class="lead">Each day left me with something I didn’t know the day before.</p><div id="days"></div></div></section>
+
+<section class="band night"><div class="in">
+<h2>Three problems, all measured</h2>
+<p class="lead">I measured, changed one thing, then measured again.</p>
+
+<div class="prob two"><div><p class="big">160&nbsp;ms <i>→ 1.5&nbsp;ms</i></p><h3>Spotify reports the wrong time after a jump</h3><p>I had planned for my clock to drift. It didn’t: over stretches of up to three minutes the error stayed flat. The real problem was the first reading after Play or a seek, which comes back 145 to 175 ms late. Anchor to it and the whole song is late.</p><p>So the clock stores one anchor, “at this moment the song was here”, and adds elapsed time. When it snaps to a new reading, it reads again 300 ms later to confirm.</p><p class="cap">The snap threshold was 50 ms when I measured this. I later tightened it to 30 ms.</p></div>
+<div><svg id="clock" role="img" aria-label="Error after a seek. Anchoring once stays about 160 milliseconds off for the whole song. Reading again after 300 milliseconds brings the error to about zero."></svg><p class="cap">Error after a seek, drawn from the measured offsets.</p></div></div>
+
+<div class="prob two"><div><p class="big">42% <i>→ 4.5%</i></p><h3>Redrawing every frame was the wrong idea</h3><p>The worst cost was a live clock in my own debug window: it refreshed on every frame, and each refresh laid out the whole window again. The word fill hit the same wall a day later. Every way of animating it in SwiftUI cost 9 to 34% CPU.</p><p>Now the app sleeps until the next line is due. Each line is drawn once dim and once lit, and Core Animation slides a mask across it.</p></div>
+<div style="align-self:center"><div class="bar"><p><span>First version, debug window open</span><b>42% CPU</b></p><u style="width:100%"></u></div><div class="bar hit"><p><span>After the fixes, lyrics playing</span><b>4.5% CPU</b></p><u style="width:10.7%"></u></div><div class="bar hit"><p><span>After the fixes, paused</span><b>1.5% CPU</b></p><u style="width:3.6%"></u></div><p class="cap">Measured on 10 December. The full-screen stage costs more: 9.7% on 11 December.</p></div></div>
+
+<div class="prob"><div class="two"><div><p class="big">446&nbsp;ms <i>→ 270&nbsp;ms</i></p><h3>Most lyrics only know when a line starts</h3><p>The lyrics database times lines, not words. I estimated syllables, but the fill ran on while the singer took a breath. So I built Follow the singer: with permission, the Mac listens for a voice and the words wait when it stops.</p></div>
+<div><div class="bar"><p><span>Guess from the line</span><b>446 ms off</b></p><u style="width:100%"></u></div><div class="bar hit"><p><span>Following, first listen</span><b>270 ms off</b></p><u style="width:60.5%"></u></div><div class="bar hit"><p><span>Following, line heard before</span><b>110 to 175 ms off</b></p><u style="width:39%"></u></div><p class="cap">Median distance between a word lighting up and being said, in English. Measured with a synthetic spoken voice over music loops, so real singing will differ.</p></div></div>
+<div class="lab"><h3>Try it: the singer pauses after “short”</h3>
+<p style="margin:12px 0 0;font-size:15px">When the voice is heard</p><div class="voice"><i style="left:0;width:40%"></i><i style="left:68%;width:32%"></i><s id="head"></s></div>
+<div id="rows"></div>
+<div class="ctl"><button id="play" type="button">Play</button><input id="seek" type="range" min="0" max="1000" value="600" aria-label="Position in the line"></div>
+<p class="cap" style="margin:8px 0 0">Simplified illustration, using a line from the demo song I wrote for the app.</p></div></div>
+</div></section>
+
+<section class="band"><div class="in">
+<h2>Beautiful didn’t count if you couldn’t read it</h2>
+<p class="lead">My first desktop overlay looked elegant and failed over a white window. I measured it, then rebuilt it.</p>
+<div class="two">
+<div><div class="box" style="background:#919191;color:#fff">Click any line<span style="color:#bdbdbd">to jump straight to it</span></div><p><b>Before: 1.7 to 1.</b> A soft shade behind the words. Unsung words nearly vanish over white.</p></div>
+<div><div class="box" style="background:#262626;color:#fff">Click any line<span style="color:#8c8c8c">to jump straight to it</span></div><p><b>After: at least 4.5 to 1.</b> A dark box by default. Sung words reach at least 7 to 1.</p></div>
+</div>
+<div class="three" style="margin-top:32px">
+<div><h3>Light has a ceiling</h3><p>Moving backgrounds can’t get bright enough to swallow the text, and never pulse more than about three times a second.</p></div>
+<div><h3>Motion is optional</h3><p>With Reduce Motion on, the stage stays still and the background becomes a single frame.</p></div>
+<div><h3>More than colour</h3><p>In the first lyrics screen the current line was also bolder, and every line is a labelled button for VoiceOver.</p></div>
+</div></div></section>
+
+<section class="band night"><div class="in">
+<h2>Four places, one clock</h2>
+<p class="lead">The same words and the same timing, wherever you’re looking.</p>
+<div class="shots" id="shots"></div>
+<p style="margin-top:32px">There is also an iPhone companion with widgets and a Live Activity. It highlights line by line, so the word-by-word fill is still a Mac feature.</p>
+</div></section>
+
+<section class="band"><div class="in"><div class="two">
+<div><h2 style="margin-bottom:24px">What I let go</h2><ul id="gone"></ul></div>
+<div><h2 style="margin-bottom:24px">What’s still open</h2><ul id="open"></ul></div>
+</div></div></section>
+
+<section class="band or"><div class="in">
+<h2>What I’ll take to the next project</h2>
+<div class="three" style="margin-top:32px">
+<div><h3>Test the riskiest part first</h3><p>On day one I built a plain test app and took about 1,900 readings. It decided the architecture before any design did.</p></div>
+<div><h3>Measure, then argue</h3><p>My own design brief said to ignore clock errors under 400 ms. The numbers said that is a whole word late, so the numbers won.</p></div>
+<div><h3>Use it like a listener</h3><p>The best problems came from playing real songs and noticing what felt wrong. No test told me the words were ignoring the singer’s breath.</p></div>
+</div>
+<p style="margin:36px 0 24px;max-width:66ch"><b>How I worked:</b> I set the goal, chose the direction, and tested and rejected versions by eye and ear. AI coding assistants wrote code and ran measurements with me. The app ended with 129 automated tests, all passing on 20 December.</p>
+<a class="go" href="https://testflight.apple.com/join/AVmcdYcA">Try Lyrix on TestFlight</a>
+</div></section>
+</main>
+
+<script>
+{
+const $=i=>document.getElementById(i),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let t=.4;$('song').innerHTML=[['Time',.5],['is',.3],['data,',.8],['not',.4],['a',.2],['timer.',.7]].map(([w,d])=>{const s=`<span aria-hidden="true" style="--w:${t}s;--t:${d}s">${w}</span>`;t+=d+(w=='data,'?.45:.05);return s}).join(' ');
+
+const days=[
+[9,'Question','I started by asking how Spotify’s lyrics even work',`<p>I read the briefing, chose the Mac with Spotify and Apple Music, and picked one goal: sync the interface to playback. Then I tested the idea before designing anything, with a plain sandboxed app that only read the two players.</p>`,'An outside app never tells you about a seek. You have to keep asking.',`<blockquote>About 1,900 position readings before the first design.</blockquote>`],
+[10,'First lyrics','The first screen with lines in time',`<p>Lyrics lookup, a parser for timed lyrics, a cache, the current line in the centre, click a line to jump, and dots for the breaks. I also added a timing correction that is remembered for each song.</p>`,'A working screen can still be wrong: it was using 42% CPU, and the dimmed lines were too faint.',`<img src="img/window.jpg" alt="The Lyrix window with cover, controls and lyrics on a coral card" loading="lazy"><p class="cap">The window today, after the 14 December redesign.</p>`],
+[11,'Words','From lines to syllables',`<p>I built the word engine, the desktop overlay and the full-screen stage. A line lighting up all at once wasn’t enough for me: I wanted syllables, like Apple Music.</p>`,'Good-looking estimates still feel wrong when they ignore the singer.',`<blockquote>“The singer takes small breaks and the words keep progressing.”</blockquote><p class="cap">My note after listening, 11 December. Lightly shortened.</p>`],
+[14,'Redesign','Follow the singer, and a stage with character',`<p>The words learned to wait for the voice. I also threw out the first full-screen design because it looked generic, and rebuilt it as a record sleeve: one flat colour from the cover, one ink, very large type.</p>`,'Taking away gradients, blur and glow gave the app its identity.',`<img src="img/poster.jpg" alt="Full-screen Poster layout: huge black words on a flat coral background" loading="lazy">`],
+[16,'Light','Backgrounds that move, and an iPhone companion',`<p>I wrote moving light backgrounds with Metal shaders, coloured by the cover and pushed by each word or by the kick drum. The project also grew to iPhone, with widgets and Live Activities.</p>`,'Rhythm has to be heard. I tried to guess the tempo from lyric timings and it did no better than chance.',`<img src="img/aurora.jpg" alt="Stardust words over blue and gold northern lights" loading="lazy">`],
+[17,'Feel','A whole day of “not yet”',`<p>I built Stardust, where words form out of specks, and changed it again and again: fuller letters, calmer transitions, a longer wait before the vinyl appears. I added custom colours and your own photo or video as a background, and drew the icon as a sound wave that becomes a word.</p>`,'Polish is mostly rejecting. An effect that hides the word has failed, however nice it looks.',`<img src="img/studio.jpg" alt="The Full Screen settings with live preview, typefaces, layouts and backgrounds" loading="lazy">`],
+[18,'Story','Turning the work into a presentation',`<p>I wrote the story in the order I lived it: what I wanted to learn, what I studied, what I built and what I measured.</p>`,'If I can’t say what I learned in one line, I haven’t finished learning it.',`<blockquote>Goal, study, build, measure.</blockquote>`],
+[20,'Release','Shipping is its own skill',`<p>The app officially became Lyrix, and the Mac and iPhone versions became one app with one identity. The first iPhone upload was refused because an app that supports iPad must allow every orientation. I fixed it, then made the app iPhone only.</p>`,'Names, bundle IDs and device support are design decisions too. Make them early.',`<div class="phones"><img src="img/iphone.jpg" alt="Lyrix on iPhone with synced lyrics" loading="lazy"><img src="img/widgets.jpg" alt="Lyrix widgets on the iPhone Home Screen" loading="lazy"></div>`],
+[21,'Summary','One slide for everything',`<p>The last job was the summary slide, with a working QR code to TestFlight, ready for the presentation on 22 December.</p>`,'Choosing what to leave out shows what the project was really about.',`<img src="img/mini.jpg" alt="The Lyrix mini player with a spinning vinyl record" loading="lazy">`]];
+$('nav').innerHTML=days.map(d=>`<a href="#dec-${d[0]}"><b>${d[0]} Dec</b>${d[1]}</a>`).join('');
+$('days').innerHTML=days.map(d=>`<article class="day" id="dec-${d[0]}"><div class="d">${d[0]}<small>December</small></div><div><h3>${d[2]}</h3>${d[3]}<p class="learn"><b>Learned:</b> ${d[4]}</p></div><figure>${d[5]}</figure></article>`).join('');
+
+$('shots').innerHTML=[['horizon','Full screen','Four layouts, fifteen typefaces and 22 moving backgrounds.'],['mini','Mini player','A floating card with a spinning record or the live stage.','fit'],['overlay','Desktop overlay','Floats over your work and lets clicks pass through.'],['window','Main window','Now playing, lyrics on the cover’s colour, and timing fixes per song.']].map(s=>`<figure><img class="${s[3]||''}" src="img/${s[0]}.jpg" alt="Lyrix ${s[1].toLowerCase()}" loading="lazy"><figcaption><h3>${s[1]}</h3><span class="soft">${s[2]}</span></figcaption></figure>`).join('');
+const list=a=>a.map(([b,s])=>`<li><b>${b}</b><span class="soft">${s}</span></li>`).join('');
+$('gone').innerHTML=list([['Spotify’s web API','Its policy forbids combining Spotify with lyrics from elsewhere, and its clock is less precise.'],['YouTube Music and Amazon Music','They can only be read through a private framework or a browser extension.'],['CarPlay','I tried it through a widget, then removed it to fix the phone widgets properly.'],['Backgrounds I didn’t like','Mirror, Opal, Vortex, Clouds, Light leak and Sparkles were made, tried and cut.'],['The old stage','Album colour blobs, glow and glass controls all went on 14 December.']]);
+$('open').innerHTML=list([['Real singing','My accuracy numbers come from a spoken test voice. I still need to measure real songs.'],['Knowing which word','On a first listen the app hears that the singer stopped, not on which word. On-device speech recognition could correct a line after it was heard.'],['Lyrics rights','The database is open, but it doesn’t license the lyrics. I accepted that risk for a TestFlight beta; a public release needs a real answer.'],['A full VoiceOver pass','Labels are in place. My notes don’t record a complete run with VoiceOver on.']]);
+
+const svg=$('clock'),draw=()=>{const W=svg.clientWidth,H=270,l=8,b=236,x=s=>l+s/3*(W-l*2),y=m=>b-m/190*200;
+svg.innerHTML=`<line x1="${l}" x2="${W-l}" y1="${b}" y2="${b}" stroke="#5a4f5e"/><path d="M${x(0)} ${y(160)}H${x(3)}" stroke="#a79aa9" stroke-width="4" fill="none"/><path d="M${x(0)} ${y(160)}H${x(.3)}V${y(1.5)}H${x(3)}" stroke="#fa6600" stroke-width="5" fill="none"/><text x="${W-l}" y="${y(160)-14}" text-anchor="end">Anchor once: about 160 ms late</text><text x="${x(.3)+14}" y="${y(18)}">Read again: about 0 ms</text><text x="${l}" y="${b+24}">Seek</text><text x="${x(.3)+4}" y="${b+24}" ${W<330?'opacity="0"':''} dx="24">0.3 s</text><text x="${W-l}" y="${b+24}" text-anchor="end">3 s</text>`};
+const ro=new ResizeObserver(draw);ro.observe(svg);
+
+const words=['Back','after','a','short','instrumental','break'],syl=[1,2,1,1,4,1],voice=p=>p<.4?p:p<.68?.4:p-.28,sum=syl.reduce((a,b)=>a+b);
+const kinds=[['Whole line: right line, no word',()=>1],['Estimated syllables: runs through the pause',(p,i)=>span(p,i,0,1)],['Follow the singer: waits, then carries on',(p,i)=>i<4?Math.min(1,Math.max(0,(Math.min(p,.4)/.4*5-pre(i))/syl[i])):Math.min(1,Math.max(0,((p-.68)/.32*5-(pre(i)-5))/syl[i]))]];
+const pre=i=>syl.slice(0,i).reduce((a,b)=>a+b,0),span=(p,i)=>Math.min(1,Math.max(0,(p*sum-pre(i))/syl[i]));
+$('rows').innerHTML=kinds.map(k=>`<div class="row"><p>${k[0]}</p><div class="tx">${words.map(w=>`<span class="w">${w}</span>`).join(' ')}</div></div>`).join('');
+const tx=[...document.querySelectorAll('.tx')],show=p=>{$('head').style.left=p*100+'%';tx.forEach((r,k)=>[...r.children].forEach((e,i)=>e.style.setProperty('--p',kinds[k][1](p,i)*101+'%')))};
+let run=0,last=0,pos=.6;const stop=()=>{run=0;$('play').textContent='Play'};
+const tick=n=>{if(!run)return;pos+=(n-last)/4500;last=n;if(pos>=1){pos=1;stop()}$('seek').value=pos*1000;show(pos);if(run)requestAnimationFrame(tick)};
+$('play').onclick=()=>{if(run)return stop();if(pos>=1)pos=0;run=1;last=performance.now();$('play').textContent='Pause';requestAnimationFrame(tick)};
+$('seek').oninput=e=>{pos=e.target.value/1000;show(pos)};show(pos);
+}
+</script></body></html>
