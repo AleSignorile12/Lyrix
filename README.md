@@ -62,11 +62,11 @@
 
 ## How it works
 
-On macOS, a single playback clock (`PlaybackClock`) combines distributed notifications for instant track/state changes with lightweight ScriptingBridge polling, local timestamp interpolation, a 50 ms snap threshold, and a 300 ms confirmation read after seeks or play/pause. Views wake only when lines or words need updating instead of redrawing on every frame.
+On macOS, a single playback clock (`PlaybackClock`) combines distributed notifications for instant track/state changes with lightweight ScriptingBridge polling, local timestamp interpolation, a 30 ms snap threshold, and a 300 ms confirmation read after seeks or play/pause. Views wake only when lines or words need updating instead of redrawing on every frame.
 
 ```mermaid
 flowchart LR
-    Players["Spotify / Music / Demo<br/>PlayerSource"] --> Clock["PlaybackClock<br/>interpolation · 50 ms snap"]
+    Players["Spotify / Music / Demo<br/>PlayerSource"] --> Clock["PlaybackClock<br/>interpolation · 30 ms snap"]
     Clock --> Lyrics["LyricsStore<br/>Cache · LRCLIB · .lrc"]
     Tap["Core Audio Tap<br/>(optional, on-device)"] --> Voice["VoiceFollower &<br/>MusicPulse"]
     Lyrics --> Word["WordTiming<br/>syllable / voice alignment"]
