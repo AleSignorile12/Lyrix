@@ -27,6 +27,7 @@
 
 <sub>Screenshots are captured with the built-in Demo song (original lyrics written for this app).</sub>
 
+- **Learning journal:** [What Lyrix taught me](https://alesignorile12.github.io/Lyrix-Music-Visualizer/), an interactive page on the goal, the process, and what was measured along the way.
 - **Platforms:** macOS 26.0+ (main app + Desktop Widgets) and iOS 26.0+ on iPhone (companion app + Home Screen Widgets + Live Activities).
 - **Language:** Swift 6 (`MainActor` default isolation) with SwiftUI, Core Animation, CoreText, Metal shaders, Core Audio, ScriptingBridge, WidgetKit, and ActivityKit. One third-party dependency on iOS: the official `SpotifyiOS.xcframework` for App Remote playback.
 - **Privacy:** everything runs locally on your device. No accounts, no analytics, no backend (see [Privacy](PRIVACY.md)).
@@ -135,6 +136,7 @@ Lyrix/
 ├── Config/                       Info.plist & entitlements for macOS, iOS, and widget extensions
 ├── Frameworks/                   SpotifyiOS.xcframework (iOS App Remote SDK)
 ├── LyricsVisualizer.xcodeproj    Xcode project (internal target/bundle names kept for compatibility)
+├── docs/                         Learning journal (GitHub Pages site)
 ├── PRIVACY.md                    App Store Connect privacy policy
 ├── LICENSE                       Business Source License 1.1
 └── .github/                      Banner GIF and README screenshots
