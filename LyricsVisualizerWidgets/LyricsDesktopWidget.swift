@@ -3,37 +3,6 @@ import AppKit
 import SwiftUI
 import WidgetKit
 
-// MARK: - Interactive Playback Intent
-
-struct MacWidgetPlaybackIntent: AppIntent {
-    static let title: LocalizedStringResource = "Control LyricsVisualizer Playback"
-
-    @Parameter(title: "Action")
-    var action: String
-
-    init() { self.action = "playPause" }
-    init(action: String) { self.action = action }
-
-    func perform() async throws -> some IntentResult {
-        if action == "playPause",
-           let bundleID = WidgetSnapshotStore.load().providerBundleID,
-           !bundleID.isEmpty,
-           NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).isEmpty,
-           let appURL = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) {
-            let config = NSWorkspace.OpenConfiguration()
-            config.activates = true
-            _ = try? await NSWorkspace.shared.openApplication(at: appURL, configuration: config)
-        }
-        DistributedNotificationCenter.default().postNotificationName(
-            WidgetSnapshotStore.commandNotification,
-            object: action,
-            userInfo: nil,
-            deliverImmediately: true
-        )
-        return .result()
-    }
-}
-
 // MARK: - Timeline Entry & Provider
 
 struct LyricsDesktopEntry: TimelineEntry {
@@ -249,9 +218,6 @@ struct LyricsDesktopWidgetView: View {
         .frame(height: height)
     }
 
-    /// Dynamic-Lyrics inspired vinyl disc carrying the track's real cover art in its centre label.
-    /// Adapts cleanly to macOS 26 Liquid Glass / accented mode so the outer ring never turns solid white.
-    @ViewBuilder
     /// The album cover, flat. The spinning record has its own widget (Vinyl, in
     /// Shared/VinylWidget.swift): here lyric changes would cut every turn short.
     private func coverArt(size: CGFloat) -> some View {
@@ -279,7 +245,6 @@ struct LyricsDesktopWidgetView: View {
     }
 }
 
-
 // MARK: - Widget Declaration & Bundle
 
 struct LyricsDesktopWidget: Widget {
@@ -292,13 +257,5 @@ struct LyricsDesktopWidget: Widget {
         .configurationDisplayName("Synced Lyrics")
         .description("Record-sleeve synced lyrics, vinyl cover art, and playback controls on your macOS desktop.")
         .supportedFamilies([.systemSmall, .systemMedium])
-    }
-}
-
-@main
-struct LyricsVisualizerWidgetsBundle: WidgetBundle {
-    var body: some Widget {
-        LyricsDesktopWidget()
-        VinylWidget()
     }
 }

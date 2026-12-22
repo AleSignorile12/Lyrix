@@ -14,7 +14,7 @@ enum IOSWidgetCommandRouter {
 /// to execute `perform()` in the main app process (background, without opening UI) so both
 /// Spotify App Remote and Apple Music controls actually work and refresh the widget + Live Activity.
 struct IOSWidgetPlaybackIntent: AudioPlaybackIntent {
-    static let title: LocalizedStringResource = "Control LyricsVisualizer Playback"
+    static let title: LocalizedStringResource = "Control Lyrix Playback"
 
     @Parameter(title: "Action")
     var action: String

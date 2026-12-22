@@ -31,7 +31,7 @@
 - **Platforms:** macOS 26.0+ (main app + Desktop Widgets) and iOS 26.0+ on iPhone (companion app + Home Screen Widgets + Live Activities).
 - **Language:** Swift 6 (`MainActor` default isolation) with SwiftUI, Core Animation, CoreText, Metal shaders, Core Audio, ScriptingBridge, WidgetKit, and ActivityKit. One third-party dependency on iOS: the official `SpotifyiOS.xcframework` for App Remote playback.
 - **Privacy:** everything runs locally on your device. No accounts, no analytics, no backend (see [Privacy](PRIVACY.md)).
-- **Status:** 129 unit tests passing across 31 suites; live on [External TestFlight](https://testflight.apple.com/join/AVmcdYcA); macOS `0.1 (3)` and iOS `0.1 (4)` uploaded to App Store Connect.
+- **Status:** 127 unit tests passing across 30 suites; live on [External TestFlight](https://testflight.apple.com/join/AVmcdYcA); macOS `0.1 (3)` and iOS `0.1 (4)` uploaded to App Store Connect.
 
 ---
 
@@ -118,7 +118,7 @@ Full privacy policy: **[PRIVACY.md](PRIVACY.md)**.
 - **UI & Graphics:** SwiftUI, AppKit (`NSPanel` / `NSWindow`), Core Animation (`CALayer` mask fills), CoreText, Metal shaders (`StageVisuals`)
 - **Audio & Sync:** ScriptingBridge, `DistributedNotificationCenter`, Core Audio process tap, Apple on-device voice isolation, `MediaPlayer` (`MPMusicPlayerController`), `SpotifyiOS.xcframework`
 - **Extensions:** WidgetKit (`AppIntent` / `AudioPlaybackIntent`), ActivityKit (Live Activities & Dynamic Island)
-- **Testing:** Swift Testing (`129 tests` across `31 suites`)
+- **Testing:** Swift Testing (`127 tests` across `30 suites`)
 
 ---
 
@@ -126,13 +126,24 @@ Full privacy policy: **[PRIVACY.md](PRIVACY.md)**.
 
 ```text
 Lyrix/
-├── LyricsVisualizer/             macOS app: Control Center, PlaybackClock, LRCLIB,
-│                                 WordTiming, VoiceFollower, Stage layouts, Overlay, MiniVinylView
+├── LyricsVisualizer/             macOS app
+│   ├── App/                      App entry, state, menus, preferences
+│   ├── Players/                  Spotify, Apple Music, demo song, PlaybackClock
+│   ├── Lyrics/                   LRC parser, LRCLIB, cache, WordTiming
+│   ├── Audio/                    Beat detection, VoiceFollower
+│   ├── Look/                     Colours, typefaces, custom backgrounds
+│   ├── Stage/                    Full Screen and Mini Player; Stardust/ and Visuals/ (Metal)
+│   ├── MainWindow/               Now Playing, Full Screen and Desktop pages
+│   ├── DesktopOverlay/           Lyrics over the desktop
+│   ├── Settings/                 Settings window
+│   ├── Components/               KaraokeText, player controls, shared views
+│   ├── Widgets/                  WidgetSync
+│   └── Debug/                    Sync Debug window
 ├── LyricsVisualizerWidgets/      macOS Desktop Widgets (Synced Lyrics + Vinyl)
 ├── LyricsVisualizerIOS/          iOS companion app (Apple Music, Spotify App Remote, Live Activities)
 ├── LyricsVisualizerIOSWidgets/   iOS Home Screen Widgets (Synced Lyrics + Vinyl) & Live Activity UI
 ├── Shared/                       WidgetSnapshot, VinylWidget, ActivityKit attributes & intents
-├── LyricsVisualizerTests/        129 Swift Testing unit tests (31 suites)
+├── LyricsVisualizerTests/        127 Swift Testing unit tests (30 suites)
 ├── Config/                       Info.plist & entitlements for macOS, iOS, and widget extensions
 ├── Frameworks/                   SpotifyiOS.xcframework (iOS App Remote SDK)
 ├── LyricsVisualizer.xcodeproj    Xcode project (internal target/bundle names kept for compatibility)
@@ -172,7 +183,7 @@ Current builds: macOS `0.1 (3)`, iOS `0.1 (4)`.
 - Build `0.1 (2)` passed Beta App Review and is live on [External TestFlight](https://testflight.apple.com/join/AVmcdYcA).
 - Builds macOS `0.1 (3)` and iOS `0.1 (4)` (one shared bundle ID; iOS is iPhone-only from build 4) uploaded to App Store Connect on 20 Dec 2026; not yet reviewed.
 - App Store texts and iPhone 6.9" screenshots are in [`AppStore/`](AppStore/AppStoreConnect.md).
-- All **129 unit tests across 31 suites** pass on macOS (LRC parser, playback clock rules, contrast ratios, LRCLIB retries, word timing, beat detector, stage shaders, custom colours, background media, Stardust layout, and widget timelines).
+- All **127 unit tests across 30 suites** pass on macOS (LRC parser, playback clock rules, contrast ratios, LRCLIB retries, word timing, beat detector, stage shaders, custom colours, background media, Stardust layout, and widget timelines).
 - Live macOS playback sync measured on Spotify and Apple Music; Demo mode, per-song timing offset, `.lrc` file import, Desktop Overlay, Full Screen layouts, and Mini Player tested on macOS.
 - iOS app, Home Screen widgets, and Live Activities verified in simulator and on physical iPhone.
 
