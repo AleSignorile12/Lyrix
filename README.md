@@ -126,13 +126,24 @@ Full privacy policy: **[PRIVACY.md](PRIVACY.md)**.
 
 ```text
 Lyrix/
-├── LyricsVisualizer/             macOS app: Control Center, PlaybackClock, LRCLIB,
-│                                 WordTiming, VoiceFollower, Stage layouts, Overlay, MiniVinylView
+├── LyricsVisualizer/             macOS app
+│   ├── App/                      App entry, state, menus, preferences
+│   ├── Players/                  Spotify, Apple Music, demo song, PlaybackClock
+│   ├── Lyrics/                   LRC parser, LRCLIB, cache, WordTiming
+│   ├── Audio/                    Beat detection, VoiceFollower
+│   ├── Look/                     Colours, typefaces, custom backgrounds
+│   ├── Stage/                    Full Screen and Mini Player; Stardust/ and Visuals/ (Metal)
+│   ├── MainWindow/               Now Playing, Full Screen and Desktop pages
+│   ├── DesktopOverlay/           Lyrics over the desktop
+│   ├── Settings/                 Settings window
+│   ├── Components/               KaraokeText, player controls, shared views
+│   ├── Widgets/                  WidgetSync
+│   └── Debug/                    Sync Debug window
 ├── LyricsVisualizerWidgets/      macOS Desktop Widgets (Synced Lyrics + Vinyl)
 ├── LyricsVisualizerIOS/          iOS companion app (Apple Music, Spotify App Remote, Live Activities)
 ├── LyricsVisualizerIOSWidgets/   iOS Home Screen Widgets (Synced Lyrics + Vinyl) & Live Activity UI
 ├── Shared/                       WidgetSnapshot, VinylWidget, ActivityKit attributes & intents
-├── LyricsVisualizerTests/        129 Swift Testing unit tests (31 suites)
+├── LyricsVisualizerTests/        127 Swift Testing unit tests (30 suites)
 ├── Config/                       Info.plist & entitlements for macOS, iOS, and widget extensions
 ├── Frameworks/                   SpotifyiOS.xcframework (iOS App Remote SDK)
 ├── LyricsVisualizer.xcodeproj    Xcode project (internal target/bundle names kept for compatibility)

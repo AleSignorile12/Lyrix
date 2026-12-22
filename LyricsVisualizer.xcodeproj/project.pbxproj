@@ -74,7 +74,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
-		A1000000000000000000A001 /* LyricsVisualizer.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = LyricsVisualizer.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A1000000000000000000A001 /* LyricsVisualizer.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; name = LyricsVisualizer.app; path = Lyrix.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A1000000000000000000A010 /* LyricsVisualizer.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = LyricsVisualizer.entitlements; sourceTree = "<group>"; };
 		B1000000000000000000B001 /* LyricsVisualizerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = LyricsVisualizerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		C1000000000000000000C001 /* LyricsVisualizerWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = LyricsVisualizerWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
