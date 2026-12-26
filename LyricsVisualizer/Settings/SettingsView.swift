@@ -44,9 +44,11 @@ private struct PlayerSettings: View {
     }
 }
 
-private struct PlayerRow: View {
+/// Also in the welcome window, where a closed player can be opened to give it access.
+struct PlayerRow: View {
     let model: PlayerModel
     let kind: PlayerKind
+    var offersToOpen = false
 
     var body: some View {
         let status = model.permission[kind]
@@ -59,7 +61,11 @@ private struct PlayerRow: View {
             case .granted:
                 Label(model.activeKind == kind ? "Following" : "Allowed", systemImage: "checkmark.circle.fill")
             case .notRunning, nil:
-                Text("Not running")
+                if offersToOpen, let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: kind.bundleID) {
+                    Button("Open") { NSWorkspace.shared.open(app) }
+                } else {
+                    Text(offersToOpen ? "Not installed" : "Not running")
+                }
             case .other(let code):
                 Text("Can't check access (error \(code))")
             }

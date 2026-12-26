@@ -8,7 +8,7 @@ struct MiniVinylView: View {
 
     @AppStorage(Pref.miniStyle) private var miniStyle = MiniStyle.vinyl
     @AppStorage(Pref.backdrop) private var backdrop = Backdrop.album
-    @AppStorage(Pref.typeface) private var typeface = Typeface.futura
+    @AppStorage(Pref.typeface) private var typeface = Typeface.standard
 
     @State private var lineIndex: Int?
     @State private var isHovering = false
@@ -85,7 +85,7 @@ struct MiniVinylView: View {
                             .lineLimit(1)
                     }
                 } else {
-                    Text("LYRICSVISUALIZER")
+                    Text("LYRIX")
                         .font(.system(size: 11, weight: .bold))
                         .tracking(0.6)
                         .foregroundStyle(.white.opacity(0.75))
@@ -149,7 +149,7 @@ struct MiniVinylView: View {
         } else if lines.isEmpty {
             VStack(alignment: .leading, spacing: 3) {
                 Text(model.track?.shortTitle ?? "")
-                    .font(.system(size: compact ? 20 : 24, weight: .heavy))
+                    .font(typeface.font(size: compact ? 20 : 24))
                     .foregroundStyle(.white)
                     .lineLimit(2)
                 if case .loading = lyrics.state {
@@ -162,7 +162,7 @@ struct MiniVinylView: View {
             VStack(alignment: .leading, spacing: compact ? 3 : 5) {
                 if !compact, idx > 0 {
                     Text(lineText(lines[idx - 1]))
-                        .font(.system(size: 13, weight: .medium))
+                        .font(typeface.font(size: 13))
                         .foregroundStyle(.white.opacity(0.36))
                         .lineLimit(1)
                 }
@@ -182,7 +182,7 @@ struct MiniVinylView: View {
 
                 if idx + 1 < lines.count {
                     Text(lineText(lines[idx + 1]))
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(typeface.font(size: 13))
                         .foregroundStyle(.white.opacity(0.54))
                         .lineLimit(1)
                 }
@@ -190,12 +190,12 @@ struct MiniVinylView: View {
         } else {
             VStack(alignment: .leading, spacing: 3) {
                 Text(model.track?.shortTitle ?? "")
-                    .font(.system(size: compact ? 20 : 24, weight: .heavy))
+                    .font(typeface.font(size: compact ? 20 : 24))
                     .foregroundStyle(.white)
                     .lineLimit(2)
                 if let first = lines.first {
                     Text(lineText(first))
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(typeface.font(size: 13))
                         .foregroundStyle(.white.opacity(0.54))
                         .lineLimit(1)
                 }

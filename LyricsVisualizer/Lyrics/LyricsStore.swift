@@ -154,6 +154,10 @@ final class LyricsStore {
                 return
             } catch {
                 guard !Task.isCancelled else { return }
+                if let old = await Self.cached(query, in: cache, evenOld: true), old != .notFound {
+                    show(old, from: "cache", since: started)  // better than an error
+                    return
+                }
                 state = .failed(Self.message(for: error))
                 appLog.error("lyrics lookup failed (try \(attempt + 1)): \(String(describing: error), privacy: .public)")
                 guard attempt < retryDelays.count else { nextRetry = nil; return }
@@ -253,8 +257,9 @@ final class LyricsStore {
     }
 
     // Disk work runs off the main actor (risk E2).
-    @concurrent private static func cached(_ query: LyricsQuery, in cache: LyricsCache) async -> LyricsResult? {
-        cache.result(for: query)
+    @concurrent private static func cached(_ query: LyricsQuery, in cache: LyricsCache,
+                                                  evenOld: Bool = false) async -> LyricsResult? {
+        cache.result(for: query, evenOld: evenOld)
     }
 
     @concurrent private static func save(_ result: LyricsResult, _ query: LyricsQuery, in cache: LyricsCache) async {
@@ -266,6 +271,12 @@ final class LyricsStore {
         if track.id.hasPrefix("spotify:episode:") { return "Podcasts don't have synced lyrics." }
         if track.duration <= 0 { return "This stream has no length, so lyrics can't be matched." }
         return nil
+    }
+}
+
+nonisolated extension LyricsQuery {
+    init(_ track: TrackInfo) {
+        self.init(title: track.title, artist: track.artist, duration: track.duration)
     }
 }
 

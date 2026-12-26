@@ -47,22 +47,32 @@ final class StardustField {
     /// How early a word starts forming: about one flight, so it lands as it's sung.
     private static let ahead = 0.12
 
-    func draw(in context: inout GraphicsContext, size: CGSize, now: Double, song: Double, scene: Scene,
-              instant: Bool, still: Bool) {
-        guard size.width > 10, size.height > 10 else { return }
+    /// Whether every stroke is where it belongs, none in flight.
+    var isInPlace: Bool { !key.isEmpty && particles.allSatisfy { $0.duration == 0 } }
+
+    /// Heads the strokes for what's sung now. At a new size (the window opening, resized or
+    /// going full screen) they're put in place at once: flying in from all over, they'd stay
+    /// spread across the stage for as long as macOS animates the window.
+    func prepare(size: CGSize, now: Double, song: Double, scene: Scene, instant: Bool, still: Bool) {
         isStill = still
         if size != self.size { reset(size: size) }
         let (key, beat, picture, onScreen) = target(song: song, scene: scene)
         if key != self.key, let shape = makeShape(key: key, beat: beat, picture: picture, scene: scene) {
             // Always a short morph (never a jump, which reads as a glitch), never more than about
             // a third of the time the word is on screen.
-            let flight = instant ? 0 : min(0.2, max(0.08, onScreen * 0.35))
+            let flight = instant || self.key.isEmpty ? 0 : min(0.2, max(0.08, onScreen * 0.35))
             retarget(to: shape, now: now, flight: Float(flight), gathersLeftToRight: beat != nil && picture == nil)
             self.key = key
             self.beat = picture == nil ? beat : nil
             if let picture { pictureColor = scene.isDark ? picture.color : scene.ink }
         }
+    }
 
+    func draw(in context: inout GraphicsContext, size: CGSize, now: Double, song: Double, scene: Scene,
+              instant: Bool, still: Bool) {
+        guard size.width > 10, size.height > 10 else { return }
+        prepare(size: size, now: now, song: song, scene: scene, instant: instant, still: still)
+        guard !key.isEmpty else { return }  // nothing to form yet: never show loose strokes
         let fill = Float(self.beat?.fill(at: song + WordTiming.leadIn) ?? 1)
         let spin = still ? 0 : Float((now * Self.spin).truncatingRemainder(dividingBy: 2 * .pi))
         let base = max(Float(size.height) * 0.009, 2.4)
@@ -125,7 +135,10 @@ final class StardustField {
             let comingStart = beats.first?.word.start ?? scene.next?.start
             if let held = lastWord, held.start <= song + 1,
                !Self.isBreak(song: song, wordEnd: held.end, nextStart: comingStart) {
-                return (key, beat, nil, 0)
+                if !key.isEmpty { return (key, beat, nil, 0) }
+                // The size changed meanwhile: draw it again.
+                let picture = scene.showsPictures ? StardustShapes.picture(for: held.text) : nil
+                return ("held \(held.text)", held, picture, 0)
             }
             return record  // before the first word, or a real break
         }
@@ -186,7 +199,7 @@ final class StardustField {
                      isFleck: Float.random(in: 0..<1, using: &rng) < 0.06,
                      restAngle: Float.random(in: -.pi ... .pi, using: &rng))
         }
-        // Until the first target: scattered where they are.
+        // Only until the first target, which they take at once (see `prepare`).
         shape = StardustShape(samples: particles.map { .init(point: $0.from, along: 0, angle: nil, tint: .ink) },
                               spins: false)
     }

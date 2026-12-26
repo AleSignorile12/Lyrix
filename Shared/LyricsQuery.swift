@@ -12,10 +12,6 @@ nonisolated struct LyricsQuery: Hashable, Sendable {
         self.duration = duration
     }
 
-    init(_ track: TrackInfo) {
-        self.init(title: track.title, artist: track.artist, duration: track.duration)
-    }
-
     /// One song, whatever the capitalisation or sub-second duration.
     var storageKey: String {
         "\(title)|\(artist)|\(Int(duration.rounded()))".lowercased()

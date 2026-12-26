@@ -9,7 +9,7 @@ import WidgetKit
 struct LyricsLiveActivityWidget: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: LyricsActivityAttributes.self) { context in
-            // Lock Screen Live Activity banner — native Liquid Glass + fixed height (never jumps).
+            // Lock Screen Live Activity banner — native Liquid Glass, fixed height while following the song.
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 8) {
                     miniVinylBadge(accent: context.state.accent.color, artworkKey: context.state.artworkKey, degrees: context.state.vinylDegrees, duration: context.state.spinDuration, size: 26)
@@ -25,55 +25,52 @@ struct LyricsLiveActivityWidget: Widget {
                             .lineLimit(1)
                     }
                     Spacer(minLength: 0)
-                    Image(systemName: context.state.isPlaying ? "waveform" : "pause.fill")
+                    Image(systemName: context.state.isPlaying && !isOver(context) ? "waveform" : "pause.fill")
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(.white.opacity(0.8))
                 }
 
-                VStack(alignment: .leading, spacing: 4) {
-                    ZStack(alignment: .topLeading) {
-                        Text(context.state.currentLine)
-                            .font(.system(size: 18, weight: .heavy))
-                            .foregroundStyle(.white)
-                            .multilineTextAlignment(.leading)
-                            .lineLimit(2)
-                            .minimumScaleFactor(0.72)
-                            .frame(maxWidth: .infinity, alignment: .topLeading)
-                            .id(context.state.currentLine)
-                            .transition(.asymmetric(
-                                insertion: .move(edge: .bottom).combined(with: .opacity),
-                                removal: .move(edge: .top).combined(with: .opacity)
-                            ))
-                    }
-                    .frame(maxWidth: .infinity, minHeight: 46, maxHeight: 46, alignment: .topLeading)
-                    .clipped()
-                    .animation(.easeOut(duration: 0.28), value: context.state.currentLine)
+                // Resting (the app is asleep or closed): title and time only. The words go on in
+                // the Lock Screen widget, which doesn't need the app.
+                if !isResting(context) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        ZStack(alignment: .topLeading) {
+                            Text(headline(context))
+                                .font(.system(size: 18, weight: .heavy))
+                                .foregroundStyle(.white)
+                                .multilineTextAlignment(.leading)
+                                .lineLimit(2)
+                                .minimumScaleFactor(0.72)
+                                .frame(maxWidth: .infinity, alignment: .topLeading)
+                                .id(headline(context))
+                                .transition(.asymmetric(
+                                    insertion: .move(edge: .bottom).combined(with: .opacity),
+                                    removal: .move(edge: .top).combined(with: .opacity)
+                                ))
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 46, maxHeight: 46, alignment: .topLeading)
+                        .clipped()
+                        .animation(.easeOut(duration: 0.28), value: headline(context))
 
-                    ZStack(alignment: .leading) {
-                        Text(context.state.nextLine ?? " ")
-                            .font(.system(size: 12.5, weight: .medium))
-                            .foregroundStyle(.white.opacity(context.state.nextLine == nil ? 0 : 0.62))
-                            .lineLimit(1)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .id(context.state.nextLine ?? " ")
-                            .transition(.asymmetric(
-                                insertion: .move(edge: .bottom).combined(with: .opacity),
-                                removal: .move(edge: .top).combined(with: .opacity)
-                            ))
+                        ZStack(alignment: .leading) {
+                            Text(subline(context) ?? " ")
+                                .font(.system(size: 12.5, weight: .medium))
+                                .foregroundStyle(.white.opacity(subline(context) == nil ? 0 : 0.62))
+                                .lineLimit(1)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .id(subline(context) ?? " ")
+                                .transition(.asymmetric(
+                                    insertion: .move(edge: .bottom).combined(with: .opacity),
+                                    removal: .move(edge: .top).combined(with: .opacity)
+                                ))
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 16, maxHeight: 16, alignment: .leading)
+                        .clipped()
+                        .animation(.easeOut(duration: 0.28), value: subline(context))
                     }
-                    .frame(maxWidth: .infinity, minHeight: 16, maxHeight: 16, alignment: .leading)
-                    .clipped()
-                    .animation(.easeOut(duration: 0.28), value: context.state.nextLine)
                 }
 
-                GeometryReader { geo in
-                    ZStack(alignment: .leading) {
-                        Capsule().fill(.white.opacity(0.22))
-                        Capsule().fill(.white.opacity(0.92))
-                            .frame(width: max(3, geo.size.width * min(max(context.state.progress, 0), 1)))
-                    }
-                }
-                .frame(height: 3)
+                progressBar(context.state)
             }
             .padding(.horizontal, 18)
             .padding(.vertical, 14)
@@ -101,14 +98,14 @@ struct LyricsLiveActivityWidget: Widget {
                 DynamicIslandExpandedRegion(.bottom) {
                     VStack(alignment: .leading, spacing: 4) {
                         ZStack(alignment: .topLeading) {
-                            Text(context.state.currentLine)
+                            Text(headline(context))
                                 .font(.system(size: 17, weight: .heavy))
                                 .foregroundStyle(.white)
                                 .multilineTextAlignment(.leading)
                                 .lineLimit(2)
                                 .minimumScaleFactor(0.72)
                                 .frame(maxWidth: .infinity, alignment: .topLeading)
-                                .id(context.state.currentLine)
+                                .id(headline(context))
                                 .transition(.asymmetric(
                                     insertion: .move(edge: .bottom).combined(with: .opacity),
                                     removal: .move(edge: .top).combined(with: .opacity)
@@ -116,40 +113,34 @@ struct LyricsLiveActivityWidget: Widget {
                         }
                         .frame(maxWidth: .infinity, minHeight: 44, maxHeight: 44, alignment: .topLeading)
                         .clipped()
-                        .animation(.easeOut(duration: 0.28), value: context.state.currentLine)
+                        .animation(.easeOut(duration: 0.28), value: headline(context))
 
                         ZStack(alignment: .leading) {
-                            Text(context.state.nextLine ?? " ")
+                            Text(subline(context) ?? " ")
                                 .font(.system(size: 12, weight: .medium))
-                                .foregroundStyle(.white.opacity(context.state.nextLine == nil ? 0 : 0.58))
+                                .foregroundStyle(.white.opacity(subline(context) == nil ? 0 : 0.58))
                                 .lineLimit(1)
                                 .frame(maxWidth: .infinity, alignment: .leading)
-                                .id(context.state.nextLine ?? " ")
+                                .id(subline(context) ?? " ")
                                 .transition(.opacity)
                         }
                         .frame(maxWidth: .infinity, minHeight: 16, maxHeight: 16, alignment: .leading)
                         .clipped()
-                        .animation(.easeOut(duration: 0.28), value: context.state.nextLine)
+                        .animation(.easeOut(duration: 0.28), value: subline(context))
 
-                        GeometryReader { geo in
-                            ZStack(alignment: .leading) {
-                                Capsule().fill(.white.opacity(0.2))
-                                Capsule().fill(.white.opacity(0.9))
-                                    .frame(width: max(3, geo.size.width * min(max(context.state.progress, 0), 1)))
-                            }
-                        }
-                        .frame(height: 3)
-                        .padding(.top, 2)
+                        progressBar(context.state)
+                            .padding(.top, 2)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 4)
+                    .padding(.horizontal, 8)
+                    .padding(.bottom, 4)
                 }
             } compactLeading: {
-                miniVinylBadge(accent: context.state.accent.color, artworkKey: context.state.artworkKey, degrees: context.state.vinylDegrees, duration: context.state.spinDuration, size: 22)
+                miniVinylBadge(accent: context.state.accent.color, artworkKey: context.state.artworkKey, degrees: context.state.vinylDegrees, duration: context.state.spinDuration, size: 24)
             } compactTrailing: {
-                Image(systemName: context.state.isPlaying ? "waveform" : "pause.fill")
+                Image(systemName: context.state.isPlaying && !isOver(context) ? "waveform" : "pause.fill")
                     .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(context.state.accent.color)
+                    .foregroundStyle(.white.opacity(0.85))  // the cover's colour can be too dark on black
             } minimal: {
                 miniVinylBadge(accent: context.state.accent.color, artworkKey: context.state.artworkKey, degrees: context.state.vinylDegrees, duration: context.state.spinDuration, size: 20)
             }
@@ -157,9 +148,45 @@ struct LyricsLiveActivityWidget: Widget {
         }
     }
 
+    /// The app isn't following the song any more: an old line would be wrong.
+    private func isResting(_ context: ActivityViewContext<LyricsActivityAttributes>) -> Bool {
+        context.state.isResting == true || (context.isStale && context.state.isPlaying)
+    }
+
+    /// The song shown while the app sleeps has run out.
+    private func isOver(_ context: ActivityViewContext<LyricsActivityAttributes>) -> Bool {
+        context.state.isResting == true && context.isStale
+    }
+
+    private func headline(_ context: ActivityViewContext<LyricsActivityAttributes>) -> String {
+        isResting(context) ? context.state.trackTitle : context.state.currentLine
+    }
+
+    private func subline(_ context: ActivityViewContext<LyricsActivityAttributes>) -> String? {
+        if isOver(context) { return "Song ended" }
+        guard isResting(context) else { return context.state.nextLine }
+        return context.state.artist.isEmpty ? nil : context.state.artist
+    }
+
+    /// While playing it moves on its own, even with the app asleep.
+    @ViewBuilder
+    private func progressBar(_ state: LyricsActivityAttributes.ContentState) -> some View {
+        if let start = state.songStart, let end = state.songEnd, start < end {
+            ProgressView(timerInterval: start...end, countsDown: false, label: {}, currentValueLabel: {})
+                .progressViewStyle(.linear)
+                .tint(.white)
+                .frame(height: 4)
+        } else {
+            ProgressView(value: min(max(state.progress, 0), 1))
+                .progressViewStyle(.linear)
+                .tint(.white)
+                .frame(height: 4)
+        }
+    }
+
     @ViewBuilder
     private func miniVinylBadge(accent: Color, artworkKey: String, degrees: Double, duration: Double, size: CGFloat) -> some View {
-        let labelSize = size * 0.64
+        let labelSize = size * 0.76
         ZStack {
             Circle()
                 .fill(Color(red: 0.08, green: 0.08, blue: 0.09))

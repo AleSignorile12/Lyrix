@@ -15,7 +15,7 @@ struct LyricsVisualizerIOSApp: App {
     var body: some Scene {
         WindowGroup {
             IOSContentView(model: model)
-                .task { model.start() }
+                .task { model.startIfOpen() }
                 .onOpenURL { url in model.handleOpenURL(url) }
                 .onChange(of: scenePhase) { _, newPhase in
                     model.handleScenePhase(newPhase)

@@ -32,7 +32,7 @@ struct ArtworkLoaderTests {
         let data = await loader.load(try #require(URL(string: "https://i.scdn.co/image/abc123")))
         #expect(data == Data([1, 2, 3]))
         let request = try #require(FakeImageServer.requests.first)
-        #expect(request.value(forHTTPHeaderField: "User-Agent") == "LyricsVisualizer/0.1 (student project)")
+        #expect(request.value(forHTTPHeaderField: "User-Agent") == "Lyrix/0.1 (student project)")
         #expect(request.value(forHTTPHeaderField: "Cookie") == nil)
     }
 

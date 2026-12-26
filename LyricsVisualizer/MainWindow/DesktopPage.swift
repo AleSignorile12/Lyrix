@@ -9,7 +9,7 @@ struct DesktopPage: View {
     @AppStorage(Pref.overlayContext) private var context = ContextLine.previous
     @AppStorage(Pref.overlayBacking) private var backing = OverlayBacking.box
     @AppStorage(Pref.overlayScrim) private var scrim = 0.6
-    @AppStorage(Pref.overlayTypeface) private var typeface = Typeface.helvetica
+    @AppStorage(Pref.overlayTypeface) private var typeface = Typeface.standard
 
     var body: some View {
         PreviewPage {

@@ -99,14 +99,29 @@ struct VinylWidgetView: View {
     }
 
     private var artwork: Image? {
-        guard let data = entry.snapshot.artworkJPEG else { return nil }
         #if os(macOS)
-        return NSImage(data: data).map { Image(nsImage: $0) }
+        return entry.snapshot.artworkJPEG.flatMap(NSImage.init(data:)).map { Image(nsImage: $0) }
         #else
-        return UIImage(data: data).map { Image(uiImage: $0) }
+        return WidgetCover.image(entry.snapshot.artworkJPEG).map { Image(uiImage: $0) }
         #endif
     }
 }
+
+#if os(iOS)
+/// One decoded cover for the whole timeline. A timeline has up to 180 entries: a copy each is
+/// more memory than iOS lets a widget use, and the widget then stays blank.
+enum WidgetCover {
+    private static var last: (data: Data, image: UIImage)?
+
+    static func image(_ data: Data?) -> UIImage? {
+        guard let data else { return nil }
+        if let last, last.data == data { return last.image }
+        guard let image = UIImage(data: data) else { return nil }
+        last = (data, image)
+        return image
+    }
+}
+#endif
 
 private nonisolated struct VinylHole: Shape {
     let ratio: CGFloat

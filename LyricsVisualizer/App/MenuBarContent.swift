@@ -28,8 +28,8 @@ struct MenuBarContent: View {
         Button("Next Track") { Task { await model.send(.nextTrack) } }
             .disabled(model.activeKind == nil)
         Divider()
-        Button("Open Lyrix") {
-            openWindow(id: AppState.mainWindow)
+        Button("Welcome to Lyrix") {
+            openWindow(id: WelcomeView.window)
             NSApp.activate()
         }
         Button("Settings…") {

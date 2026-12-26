@@ -37,22 +37,33 @@ nonisolated struct LRCLIBClient: Sendable {
     init(protocolClasses: [AnyClass]? = nil) {
         let config = URLSessionConfiguration.ephemeral  // no cookies, no disk cache
         config.timeoutIntervalForRequest = 5            // risk B6
-        config.httpAdditionalHeaders = ["User-Agent": "LyricsVisualizer/0.1 (student project)"]
+        config.httpAdditionalHeaders = ["User-Agent": "Lyrix/0.1 (student project)"]
         if let protocolClasses { config.protocolClasses = protocolClasses }
         session = URLSession(configuration: config)
     }
 
     /// Fallback chain: exact title → cleaned title → search, closest duration wins.
+    /// The exact lookup may answer with a record that has no times while others do
+    /// ("2 MUCH $", 26 Dec), so that one is only kept for when the search has nothing better.
     /// `@concurrent`: decoding runs off the main actor (risk E2).
     @concurrent func lyrics(for query: LyricsQuery) async throws(LyricsError) -> LyricsResult {
-        if let found = try await get(query) { return found }
+        var untimed: LyricsResult?
+        if let found = try await get(query) {
+            if found.isFinal { return found }
+            untimed = found
+        }
         let cleaned = query.cleanedTitle
         if cleaned != query.title, !cleaned.isEmpty {
             var simpler = query
             simpler.title = cleaned
-            if let found = try await get(simpler) { return found }
+            if let found = try await get(simpler) {
+                if found.isFinal { return found }
+                if untimed == nil || untimed == .notFound { untimed = found }
+            }
         }
-        return try await search(query, title: cleaned.isEmpty ? query.title : cleaned)
+        let found = try await search(query, title: cleaned.isEmpty ? query.title : cleaned)
+        if !found.isFinal, let untimed, untimed != .notFound { return untimed }
+        return found
     }
 
     /// Risk B3: every search result, for "Choose Other Lyrics…". Closest length first,
@@ -189,6 +200,16 @@ nonisolated struct LyricsCandidate: Identifiable, Hashable, Sendable {
             let (a, b) = (abs($0.duration - duration), abs($1.duration - duration))
             if abs(a - b) >= 0.5 { return a < b }
             return $0.isSynced && !$1.isSynced
+        }
+    }
+}
+
+private nonisolated extension LyricsResult {
+    /// Nothing better to look for.
+    var isFinal: Bool {
+        switch self {
+        case .synced, .syncedOtherVersion, .instrumental: true
+        case .plain, .notFound: false
         }
     }
 }

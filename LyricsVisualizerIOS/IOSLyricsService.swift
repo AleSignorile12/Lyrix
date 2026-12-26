@@ -1,15 +1,7 @@
 import Foundation
 
-/// Lightweight local-only LRC parser, disk cache, and LRCLIB lookup for the iOS companion app.
+/// Lightweight local-only LRC parser and disk cache for the iOS companion app.
 nonisolated enum IOSLyricsService {
-    struct LRCLIBResponse: Decodable {
-        var syncedLyrics: String?
-        var plainLyrics: String?
-        var instrumental: Bool?
-    }
-
-    static let userAgent = "LyricsVisualizer/0.1 (student project)"
-
     static let demoLines: [WidgetLine] = [
         WidgetLine(time: 0.0, text: "Tap play and watch each line stay in time"),
         WidgetLine(time: 4.5, text: "Synced locally right on your iPhone"),
@@ -52,37 +44,33 @@ nonisolated enum IOSLyricsService {
         return lower == "instrumental" || lower == "♪" || lower == "♫" || lower == "music"
     }
 
-    static func fetchLyrics(title: String, artist: String, duration: Double) async -> [WidgetLine] {
-        let cacheKey = "\(title.lowercased())|\(artist.lowercased())|\(Int(duration.rounded()))"
-        if let cached = loadCache(key: cacheKey) {
-            return cached
-        }
-
+    /// The same search as on the Mac. Empty: the song has no synced lyrics. Nil: couldn't ask.
+    static func fetchLyrics(title: String, artist: String, duration: Double) async -> [WidgetLine]? {
+        let query = LyricsQuery(title: title, artist: artist, duration: duration)
+        if let cached = loadCache(key: query.storageKey), !cached.isEmpty { return cached }
         #if OFFLINE_ONLY
         return []
         #else
         guard !title.isEmpty, duration > 0 else { return [] }
-        var components = URLComponents(string: "https://lrclib.net/api/get")
-        components?.queryItems = [
-            URLQueryItem(name: "track_name", value: title),
-            URLQueryItem(name: "artist_name", value: artist),
-            URLQueryItem(name: "duration", value: String(Int(duration.rounded()))),
-        ]
-        guard let url = components?.url else { return [] }
-        var request = URLRequest(url: url, timeoutInterval: 8)
-        request.setValue(userAgent, forHTTPHeaderField: "User-Agent")
-
-        do {
-            let (data, response) = try await URLSession.shared.data(for: request)
-            guard let http = response as? HTTPURLResponse, http.statusCode == 200 else { return [] }
-            let decoded = try JSONDecoder().decode(LRCLIBResponse.self, from: data)
-            guard let synced = decoded.syncedLyrics else { return [] }
-            let lines = parseLRC(synced)
-            saveCache(lines, key: cacheKey)
-            return lines
-        } catch {
-            return []
+        let client = LRCLIBClient()
+        for wait in [0.0, 2, 5, 15] {
+            if wait > 0 { try? await Task.sleep(for: .seconds(wait)) }
+            guard !Task.isCancelled else { return nil }
+            do {
+                switch try await client.lyrics(for: query) {
+                case .synced(let lrc), .syncedOtherVersion(let lrc, _):
+                    let lines = parseLRC(lrc)
+                    if !lines.isEmpty { saveCache(lines, key: query.storageKey) }
+                    return lines
+                case .plain, .instrumental, .notFound:
+                    return []
+                }
+            } catch {
+                // LRCLIB asks for a pause: longer than the next wait isn't worth holding on for.
+                if let pause = error.retryAfter { try? await Task.sleep(for: .seconds(min(pause, 15))) }
+            }
         }
+        return nil
         #endif
     }
 

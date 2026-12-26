@@ -19,7 +19,7 @@ nonisolated struct ArtworkLoader: Sendable {
 
     init(protocolClasses: [AnyClass]? = nil) {
         let config = URLSessionConfiguration.ephemeral
-        config.httpAdditionalHeaders = ["User-Agent": "LyricsVisualizer/0.1 (student project)"]
+        config.httpAdditionalHeaders = ["User-Agent": "Lyrix/0.1 (student project)"]
         config.timeoutIntervalForRequest = 10
         config.httpCookieStorage = nil
         if let protocolClasses { config.protocolClasses = protocolClasses }
