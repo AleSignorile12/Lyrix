@@ -41,6 +41,17 @@ struct RetryTests {
         await #expect(throws: LyricsError.rateLimited(retryAfter: 30)) { try await lrclib.lyrics(for: song) }
     }
 
+    /// "2 MUCH $", 26 Dec: the exact answer has no times, another record does.
+    @Test func looksFurtherThanLyricsWithoutTimes() async throws {
+        let lrclib = client([(200, [:], #"{"duration":100,"plainLyrics":"hello"}"#), (200, [:], "[\(synced)]")])
+        #expect(try await lrclib.lyrics(for: song) == .synced(lrc: "[00:01.00]hello"))
+    }
+
+    @Test func keepsLyricsWithoutTimesWhenNothingIsBetter() async throws {
+        let lrclib = client([(200, [:], #"{"duration":100,"plainLyrics":"hello"}"#), (200, [:], "[]")])
+        #expect(try await lrclib.lyrics(for: song) == .plain("hello"))
+    }
+
     @Test func serverErrorIsReported() async {
         let lrclib = client([(503, [:], "")])
         await #expect(throws: LyricsError.http(503)) { try await lrclib.lyrics(for: song) }

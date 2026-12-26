@@ -75,7 +75,7 @@ struct StageCanvas: View {
 
     @AppStorage(Pref.stageLayout) private var layout = StageLayout.poster
     @AppStorage(Pref.stageAlignment) private var alignment = StageAlignment.leading
-    @AppStorage(Pref.typeface) private var typeface = Typeface.futura
+    @AppStorage(Pref.typeface) private var typeface = Typeface.standard
     @AppStorage(Pref.stageMoves) private var moves = StageMoves.standard
     @AppStorage(Pref.movesMixed) private var movesMixed = true
     @AppStorage(Pref.pictureDarken) private var pictureDarken = 0.55
@@ -201,7 +201,7 @@ struct StageCanvas: View {
             .padding(.top, -Self.margin(for: full))
         } else if layout == .stardust {
             // Breaks and the end are drawn by the layout itself: the strokes become a record.
-            let index = lineIndex
+            let index = lineIndex ?? lineNow(in: words)
             StardustLayout(line: index.flatMap { words.lines.indices.contains($0) ? words.lines[$0] : nil },
                            // The next line with words: blank lines between verses aren't breaks.
                            next: words.lines.first { $0.start > (index.map { words.lines[$0].start } ?? -.infinity)
@@ -220,7 +220,7 @@ struct StageCanvas: View {
                             isCurrent: true, size: full.height * 0.018)
                 }
         } else {
-            let index = lineIndex ?? 0
+            let index = lineIndex ?? lineNow(in: words) ?? 0
             if words.lines.indices.contains(index), !words.lines[index].words.isEmpty {
                 let line = words.lines[index]
                 Group {
@@ -239,9 +239,16 @@ struct StageCanvas: View {
         }
     }
 
+    /// For the first frame, before `followCues` has set `lineIndex`: opening the stage in the
+    /// middle of a song shows the right words straight away.
+    private func lineNow(in words: WordLyrics) -> Int? {
+        let now = model.clock.position() + lyrics.totalOffset + WordTiming.leadIn
+        return words.lines.lastIndex { $0.start <= now }
+    }
+
     /// The instrumental break playing now, if it's a long one; the intro counts too.
     private func gap(in words: WordLyrics) -> ClosedRange<Double>? {
-        guard let index = lineIndex else {
+        guard let index = lineIndex ?? lineNow(in: words) else {
             guard let first = words.lines.first, first.start > LyricsView.minimumGap else { return nil }
             return 0...first.start
         }

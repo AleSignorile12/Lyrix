@@ -8,7 +8,7 @@ struct FullScreenPage: View {
 
     @AppStorage(Pref.stageLayout) private var layout = StageLayout.poster
     @AppStorage(Pref.stageAlignment) private var alignment = StageAlignment.leading
-    @AppStorage(Pref.typeface) private var typeface = Typeface.futura
+    @AppStorage(Pref.typeface) private var typeface = Typeface.standard
     @AppStorage(Pref.stageMoves) private var moves = StageMoves.standard
     @AppStorage(Pref.movesMixed) private var movesMixed = true
     @AppStorage(Pref.stardustPictures) private var stardustPictures = true

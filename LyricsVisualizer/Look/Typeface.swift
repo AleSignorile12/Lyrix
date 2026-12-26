@@ -7,6 +7,9 @@ enum Typeface: String, CaseIterable, Identifiable {
     case syne, unbounded, delaGothic, bungee, bebas, anton, chakra, rubikMono, righteous, spaceGrotesk
     case futura, condensed, clarendon, bodoni, helvetica
 
+    /// The one in use until another is chosen.
+    static let standard = Typeface.syne
+
     var id: Self { self }
     var title: String {
         switch self {

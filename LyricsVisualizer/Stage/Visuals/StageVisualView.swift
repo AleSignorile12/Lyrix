@@ -61,6 +61,8 @@ struct StageVisualView: NSViewRepresentable {
         /// the drums taking over from the words) carries on from there instead of snapping.
         private var shownStep: Double?
         private var stepShift = 0.0
+        /// Size of the last picture drawn, in pixels.
+        private(set) var drawnSize = CGSize.zero
 
         init() {
             let device = MTLCreateSystemDefaultDevice()
@@ -70,6 +72,8 @@ struct StageVisualView: NSViewRepresentable {
             framebufferOnly = true
             preferredFramesPerSecond = 30
             autoResizeDrawable = false
+            // Should a frame ever come late, it's cropped rather than stretched.
+            layerContentsPlacement = .scaleProportionallyToFill
             enableSetNeedsDisplay = true
             isPaused = true
             delegate = self
@@ -98,14 +102,34 @@ struct StageVisualView: NSViewRepresentable {
 
         override func layout() {
             super.layout()
-            drawableSize = CGSize(width: bounds.width, height: bounds.height)  // half of Retina
+            let size = CGSize(width: bounds.width, height: bounds.height)  // half of Retina
+            guard size != drawableSize, size.width >= 1, size.height >= 1 else { return }
+            drawableSize = size
+            // Drawn now and shown together with the new size: waiting for the next frame would
+            // leave the old picture stretched over the window (for good, while paused).
+            // Asked of the layer itself: MetalKit hands out no extra frame outside its own turn.
+            guard let layer = layer as? CAMetalLayer else { needsDisplay = true; return }
+            releaseDrawables()  // one made for the old size may be waiting
+            layer.drawableSize = size
+            presentsWithTransaction = true
+            if let drawable = layer.nextDrawable() { render(to: drawable, withWindow: true) }
+            presentsWithTransaction = false
+            if isPaused { needsDisplay = true }
         }
 
         func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {}
 
         func draw(in view: MTKView) {
-            guard let settings, let pipeline, let queue, let pass = currentRenderPassDescriptor,
-                  let drawable = currentDrawable, let buffer = queue.makeCommandBuffer(),
+            if let drawable = currentDrawable { render(to: drawable, withWindow: false) }
+        }
+
+        /// `withWindow`: shown in the same step as the window's new size.
+        private func render(to drawable: CAMetalDrawable, withWindow: Bool) {
+            let pass = MTLRenderPassDescriptor()
+            pass.colorAttachments[0].texture = drawable.texture
+            pass.colorAttachments[0].loadAction = .clear
+            pass.colorAttachments[0].storeAction = .store
+            guard let settings, let pipeline, let queue, let buffer = queue.makeCommandBuffer(),
                   let encoder = buffer.makeRenderCommandEncoder(descriptor: pass) else { return }
             let now = CACurrentMediaTime()
             if settings.moving, let lastFrame { elapsed += min(now - lastFrame, 0.1) }
@@ -116,7 +140,7 @@ struct StageVisualView: NSViewRepresentable {
             time.step += stepShift
             shownStep = time.step
             var uniforms = Uniforms(
-                size: SIMD2(Float(drawableSize.width), Float(drawableSize.height)),
+                size: SIMD2(Float(drawable.texture.width), Float(drawable.texture.height)),
                 time: Float(elapsed.truncatingRemainder(dividingBy: 10_000)),
                 kick: settings.moving ? time.kick : 0,
                 step: Float(time.step.truncatingRemainder(dividingBy: 10_000)),
@@ -126,8 +150,15 @@ struct StageVisualView: NSViewRepresentable {
             encoder.setFragmentBytes(&uniforms, length: MemoryLayout<Uniforms>.stride, index: 0)
             encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
             encoder.endEncoding()
-            buffer.present(drawable)
-            buffer.commit()
+            if withWindow {
+                buffer.commit()
+                buffer.waitUntilScheduled()
+                drawable.present()
+            } else {
+                buffer.present(drawable)
+                buffer.commit()
+            }
+            drawnSize = CGSize(width: drawable.texture.width, height: drawable.texture.height)
         }
 
         /// `step` goes up by one on every beat, easing over a quarter second; `kick` is how

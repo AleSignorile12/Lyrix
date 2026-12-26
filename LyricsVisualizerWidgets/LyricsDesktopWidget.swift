@@ -134,7 +134,7 @@ struct LyricsDesktopWidgetView: View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 4) {
-                    Text(entry.snapshot.hasTrack ? entry.snapshot.trackTitle.uppercased() : "LYRICSVISUALIZER")
+                    Text(entry.snapshot.hasTrack ? entry.snapshot.trackTitle.uppercased() : "LYRIX")
                         .font(.system(size: 10, weight: .bold))
                         .tracking(0.4)
                         .foregroundStyle(.white.opacity(0.75))

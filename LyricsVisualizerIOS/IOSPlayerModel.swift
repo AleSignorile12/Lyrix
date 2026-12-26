@@ -1,12 +1,12 @@
-import ActivityKit
+import AVFoundation
 import MediaPlayer
 import Observation
 import SwiftUI
 import UIKit
 import WidgetKit
 
-/// Follows Apple Music playback on iPhone (or the built-in Demo song) and syncs
-/// live snapshots to the iOS Home Screen widgets.
+/// Follows whichever of Apple Music and Spotify is playing (or the built-in demo song) and
+/// keeps the widgets and the Live Activity in step.
 @Observable
 final class IOSPlayerModel {
     static let shared = IOSPlayerModel()
@@ -17,155 +17,463 @@ final class IOSPlayerModel {
         case demo = "Demo"
     }
 
-    var title = ""
-    var artist = ""
-    var album = ""
-    var duration: Double = 0
-    var position: Double = 0
-    var isPlaying = false
-    var isDemoMode = false
-    var isSpotifyConnected = false
-    var spotifyStatusMessage: String?
-    var activeSource: ActiveSource = .spotify
-    var isLoadingLyrics = false
-    var lines: [WidgetLine] = []
-    var artwork: UIImage?
-    var accent: WidgetRGB = .fallback
+    // MARK: What the screen shows
 
-    private let player = MPMusicPlayerController.systemMusicPlayer
-    private let spotify = SpotifyRemoteManager()
-    private var isStarted = false
-    private var lastTrackKey = ""
-    private var lastSpotifyURI = ""
-    private var spotifyAnchorTime = Date()
-    private var spotifyAnchorPos: Double = 0
-    private var lastSpotifyPoll = Date.distantPast
-    private var lastPublishedPos: Double = 0
-    private var lastPublishedAt: Date = .distantPast
-    private var demoAnchorTime = Date()
-    private var demoAnchorPos: Double = 0
-    private var observers: [NSObjectProtocol] = []
-    private var lyricsTask: Task<Void, Never>?
-    private var tickTask: Task<Void, Never>?
-    private var liveActivityTimerTask: Task<Void, Never>?
-    private var backgroundTaskID: UIBackgroundTaskIdentifier = .invalid
-    private var lastActivityKey = ""
-    private var liveSpinStep: Int = 0
+    private(set) var title = ""
+    private(set) var artist = ""
+    private(set) var album = ""
+    private(set) var duration: Double = 0
+    private(set) var position: Double = 0
+    private(set) var isPlaying = false
+    private(set) var lines: [WidgetLine] = []
+    /// The line being sung. Changes only when the line does, so the lyrics redraw only then.
+    private(set) var currentLine: Int?
+    private(set) var isLoadingLyrics = false
+    private(set) var artwork: UIImage?
+    private(set) var accent: WidgetRGB = .fallback
+    private(set) var activeSource: ActiveSource
+    private(set) var spotifyState: SpotifyRemoteManager.State = .idle
+    /// Asked in the welcome, or when Apple Music is chosen: never over something else.
+    private(set) var appleMusicAccess = MPMediaLibrary.authorizationStatus()
+    var appleMusicDenied: Bool { appleMusicAccess == .denied || appleMusicAccess == .restricted }
+    var showsLiveActivity: Bool {
+        didSet {
+            UserDefaults.standard.set(showsLiveActivity, forKey: Self.liveActivityKey)
+            if showsLiveActivity { live.appOpened(); syncLiveActivity(force: true) } else { endLiveActivity() }
+        }
+    }
 
     var hasTrack: Bool { !title.isEmpty }
+    var isDemoMode: Bool { activeSource == .demo }
+
+    // MARK: Inside
+
+    private static let sourceKey = "followedPlayer"
+    private static let liveActivityKey = "showsLiveActivity"
+
+    @ObservationIgnored private let player = MPMusicPlayerController.systemMusicPlayer
+    @ObservationIgnored private let spotify = SpotifyRemoteManager()
+    @ObservationIgnored private let live = LiveActivityController()
+    @ObservationIgnored private var isStarted = false
+    @ObservationIgnored private var observers: [NSObjectProtocol] = []
+    @ObservationIgnored private var tickTask: Task<Void, Never>?
+    @ObservationIgnored private var lyricsTask: Task<Void, Never>?
+    /// LRCLIB couldn't be reached for this song: asked again when the app is opened.
+    @ObservationIgnored private var lyricsFailed = false
+    @ObservationIgnored private var artworkTask: Task<Void, Never>?
+    @ObservationIgnored private var publishTask: Task<Void, Never>?
+
+    /// Where the song was at a moment in time: the position in between is worked out from it.
+    @ObservationIgnored private var anchorPosition = 0.0
+    @ObservationIgnored private var anchorTime = Date()
+    @ObservationIgnored private var trackKey = ""
+    @ObservationIgnored private var spotifyURI = ""
+
+    /// Picked by hand: stays until the other player starts something.
+    @ObservationIgnored private var isPinned = false
+    @ObservationIgnored private var sourceBeforeDemo: ActiveSource = .spotify
+    @ObservationIgnored private var appleWasPlaying = false
+    @ObservationIgnored private var spotifyWasPlaying = false
+    @ObservationIgnored private var spotifyHasReported = false
+    @ObservationIgnored private var lastPlayerCheck = Date.distantPast
+    @ObservationIgnored private var lastSpotifyPoll = Date.distantPast
+    /// Just after a command the players still report the old state: don't believe them yet.
+    @ObservationIgnored private var ignoreReportsUntil = Date.distantPast
+    /// Quiet tries at Spotify left before the app is opened again.
+    @ObservationIgnored private var quietTriesLeft = 0
+    @ObservationIgnored private var lastQuietTry = Date.distantPast
+
+    @ObservationIgnored private var isInBackground = false
+    @ObservationIgnored private var backgroundTask: UIBackgroundTaskIdentifier = .invalid
+    @ObservationIgnored private var isWindingDown = false
+    @ObservationIgnored private var pausedSince: Date?
+    @ObservationIgnored private var published: WidgetSnapshot?
+    @ObservationIgnored private var coverJPEG: Data?
+    @ObservationIgnored private var lastActivityKey = ""
+    @ObservationIgnored private var spinStep = 0
+    @ObservationIgnored private var lastSpinSecond = -1
+
+    init() {
+        let saved = UserDefaults.standard.string(forKey: Self.sourceKey).flatMap(ActiveSource.init(rawValue:))
+        activeSource = saved ?? .spotify
+        showsLiveActivity = UserDefaults.standard.object(forKey: Self.liveActivityKey) as? Bool ?? true
+    }
+
+    /// iOS sometimes launches the app by itself in the background. Nothing is known about the
+    /// music then, so the widgets and the Lock Screen card must be left as they are.
+    func startIfOpen() {
+        if UIApplication.shared.applicationState != .background {
+            start()
+        } else {
+            Task { await LyricsActivityAttributes.endFinished() }
+        }
+    }
 
     func start() {
         guard !isStarted else { return }
         isStarted = true
-
-        IOSWidgetCommandRouter.handler = { [weak self] action in
-            await self?.handleWidgetCommand(action)
-        }
+        isInBackground = UIApplication.shared.applicationState == .background
 
         player.beginGeneratingPlaybackNotifications()
-        let center = NotificationCenter.default
-        observers.append(center.addObserver(
-            forName: .MPMusicPlayerControllerNowPlayingItemDidChange,
-            object: player,
-            queue: .main
-        ) { [weak self] _ in
-            Task { @MainActor in self?.refreshFromAppleMusic() }
-        })
-        observers.append(center.addObserver(
-            forName: .MPMusicPlayerControllerPlaybackStateDidChange,
-            object: player,
-            queue: .main
-        ) { [weak self] _ in
-            Task { @MainActor in self?.refreshFromAppleMusic() }
-        })
+        for name in [Notification.Name.MPMusicPlayerControllerNowPlayingItemDidChange,
+                     .MPMusicPlayerControllerPlaybackStateDidChange] {
+            observers.append(NotificationCenter.default.addObserver(forName: name, object: player, queue: .main) { [weak self] _ in
+                Task { @MainActor in self?.checkPlayers() }
+            })
+        }
+        observers.append(NotificationCenter.default.addObserver(
+            forName: UIApplication.willTerminateNotification, object: nil, queue: .main
+        ) { [weak self] _ in MainActor.assumeIsolated { self?.appWillClose() } })
 
-        spotify.onConnectionChanged = { [weak self] connected, message in
-            guard let self else { return }
-            self.isSpotifyConnected = connected
-            self.spotifyStatusMessage = message
-            if connected {
-                self.isDemoMode = false
-                self.activeSource = .spotify
-            }
-        }
-        spotify.onPlayerState = { [weak self] state in
-            self?.applySpotifyState(state)
-        }
+        spotify.onStateChanged = { [weak self] in self?.spotifyStateChanged($0) }
+        spotify.onPlayerState = { [weak self] in self?.applySpotify($0) }
         spotify.onArtwork = { [weak self] uri, image in
-            guard let self, self.activeSource == .spotify, self.lastSpotifyURI == uri else { return }
-            self.artwork = image
-            self.accent = Self.extractAccent(from: image) ?? self.accent
-            self.publishWidgetSnapshot()
+            guard let self, self.activeSource == .spotify, self.spotifyURI == uri else { return }
+            self.setArtwork(image)
         }
 
-        refreshFromAppleMusic()
+        catchUp()
+        if activeSource == .appleMusic, UserDefaults.standard.bool(forKey: OnboardingView.seenKey) { requestAppleMusicAccess() }
 
-        tickTask?.cancel()
         tickTask = Task { [weak self] in
             while !Task.isCancelled {
-                try? await Task.sleep(for: .milliseconds(500))
+                try? await Task.sleep(for: .milliseconds(200))
                 self?.tick()
             }
         }
     }
 
-    func selectProvider(_ provider: ActiveSource) {
-        switch provider {
-        case .appleMusic:
-            isDemoMode = false
-            disconnectSpotify()
-        case .spotify:
-            connectSpotify()
-        case .demo:
-            if !isDemoMode { toggleDemo() }
+    /// Without this the first song only showed up after leaving the app and coming back.
+    func requestAppleMusicAccess() {
+        Task { [weak self] in
+            let access = await MPMediaLibrary.requestAuthorization()
+            guard let self else { return }
+            let isNew = appleMusicAccess == .notDetermined && access == .authorized
+            appleMusicAccess = access
+            // Just allowed, and Spotify was never connected: Apple Music is the one to show.
+            if isNew, activeSource == .spotify, spotifyState == .idle { selectProvider(.appleMusic) }
+            checkPlayers()
         }
     }
 
-    func openProviderApp() {
-        let urlString: String
-        switch activeSource {
-        case .spotify: urlString = "spotify://"
-        case .appleMusic, .demo: urlString = "music://"
-        }
-        if let url = URL(string: urlString) {
-            UIApplication.shared.open(url)
-        }
+    // MARK: - Choosing the player
+
+    func selectProvider(_ provider: ActiveSource) {
+        guard provider != activeSource, provider != .demo else { return }
+        isPinned = true
+        switchSource(to: provider)
+        if provider == .spotify { spotify.connectQuietly() }  // never leaves the app
+        if provider == .appleMusic, appleMusicAccess == .notDetermined { requestAppleMusicAccess() }
+        checkPlayers()
     }
 
     func connectSpotify() {
-        isDemoMode = false
-        if activeSource != .spotify {
-            activeSource = .spotify
-            lastTrackKey = ""
-            title = ""
-            artist = ""
-            album = ""
-            duration = 0
-            position = 0
-            isPlaying = false
-            lines = []
-            artwork = nil
-            accent = .fallback
+        isPinned = true
+        if activeSource != .spotify { switchSource(to: .spotify) }
+        spotify.connectFromTap()
+    }
+
+    func openProviderApp() {
+        guard let url = URL(string: activeSource == .spotify ? "spotify://" : "music://") else { return }
+        UIApplication.shared.open(url)
+    }
+
+    func handleOpenURL(_ url: URL) { spotify.handleOpenURL(url) }
+
+    private func switchSource(to source: ActiveSource) {
+        activeSource = source
+        if source != .demo { UserDefaults.standard.set(source.rawValue, forKey: Self.sourceKey) }
+        clearTrack()
+    }
+
+    private func clearTrack() {
+        lyricsTask?.cancel()
+        artworkTask?.cancel()
+        title = ""; artist = ""; album = ""
+        duration = 0; position = 0
+        isPlaying = false; isLoadingLyrics = false
+        lines = []; currentLine = nil
+        artwork = nil; coverJPEG = nil
+        accent = .fallback
+        trackKey = ""; spotifyURI = ""
+        pausedSince = nil
+        publishSoon()
+    }
+
+    /// Everything read again from scratch: at launch, and each time the app comes back.
+    private func catchUp() {
+        published = nil  // the widgets may have moved on without us: reload them once
+        appleMusicAccess = MPMediaLibrary.authorizationStatus()  // it can change in Settings
+        appleWasPlaying = false
+        spotifyWasPlaying = false
+        quietTriesLeft = 3
+        lastQuietTry = .distantPast
+        if spotify.state == .authorizing {
+            spotify.checkAuthorizationReturned()
+        } else if activeSource == .spotify {
+            spotify.connectQuietly()
         }
-        spotify.connectOrAuthorize()
+        spotify.refreshPlayerState()
+        checkPlayers()
+        if lyricsFailed, hasTrack { loadLyrics() }
+        publishSoon()
     }
 
-    func disconnectSpotify() {
-        spotify.disconnect()
-        activeSource = .appleMusic
-        lastTrackKey = ""
-        refreshFromAppleMusic()
+    /// Reads Apple Music, and works out from it (and from whether another app is making sound)
+    /// which player to follow.
+    private func checkPlayers() {
+        lastPlayerCheck = .now
+        guard !isDemoMode else { return }
+        let applePlaying = player.playbackState == .playing
+        let appleStarted = applePlaying && !appleWasPlaying
+        appleWasPlaying = applePlaying
+
+        if spotify.isConnected {
+            if Date().timeIntervalSince(lastSpotifyPoll) >= 2 {
+                lastSpotifyPoll = .now
+                spotify.refreshPlayerState()
+            }
+        } else if !applePlaying, AVAudioSession.sharedInstance().isOtherAudioPlaying,
+                  quietTriesLeft > 0, Date().timeIntervalSince(lastQuietTry) > 8 {
+            // Something is playing and it isn't Apple Music: see if it's Spotify.
+            quietTriesLeft -= 1
+            lastQuietTry = .now
+            spotify.connectQuietly()
+        }
+
+        follow(appleStarted: appleStarted, spotifyStarted: false)
+        if activeSource == .appleMusic { applyAppleMusic() }
     }
 
-    func handleOpenURL(_ url: URL) {
-        _ = spotify.handleOpenURL(url)
+    private func follow(appleStarted: Bool, spotifyStarted: Bool) {
+        let choice = PlaybackRules.follow(
+            current: activeSource == .spotify ? .spotify : .appleMusic, pinned: isPinned,
+            applePlaying: appleWasPlaying, spotifyPlaying: spotify.isConnected && spotifyWasPlaying,
+            appleStarted: appleStarted, spotifyStarted: spotifyStarted)
+        let source: ActiveSource = choice == .spotify ? .spotify : .appleMusic
+        guard source != activeSource else { return }
+        isPinned = false
+        switchSource(to: source)
     }
 
+    // MARK: - Reading the players
+
+    private func applyAppleMusic() {
+        guard let item = player.nowPlayingItem else {
+            if hasTrack { clearTrack() }
+            return
+        }
+        let title = item.title ?? "", artist = item.artist ?? "", length = item.playbackDuration
+        let key = "\(title)|\(artist)|\(Int(length.rounded()))"
+        let time = player.currentPlaybackTime
+        apply(position: time.isFinite ? max(0, time) : 0, at: .now, playing: appleWasPlaying, isNewTrack: key != trackKey)
+        guard key != trackKey else { return }
+        setTrack(key: key, title: title, artist: artist, album: item.albumTitle ?? "", duration: length)
+        loadAppleArtwork(item, key: key)
+    }
+
+    /// Apple Music often has no cover yet at the moment the song changes: ask a few times.
+    private func loadAppleArtwork(_ item: MPMediaItem, key: String) {
+        artworkTask = Task { [weak self] in
+            for wait in [0, 0.5, 1.5, 3] {
+                if wait > 0 { try? await Task.sleep(for: .seconds(wait)) }
+                guard !Task.isCancelled, let self, self.trackKey == key else { return }
+                let current = self.player.nowPlayingItem ?? item
+                if let image = current.artwork?.image(at: CGSize(width: 300, height: 300)) {
+                    return self.setArtwork(image)
+                }
+            }
+        }
+    }
+
+    private func applySpotify(_ state: SpotifyPlayerSnapshot) {
+        // The first report only says what was already playing: that isn't a start.
+        let started = state.isPlaying && !spotifyWasPlaying && spotifyHasReported
+        spotifyHasReported = true
+        spotifyWasPlaying = state.isPlaying
+        guard !isDemoMode else { return }
+        follow(appleStarted: false, spotifyStarted: started)
+        guard activeSource == .spotify else { return }
+        guard !state.title.isEmpty else {
+            if hasTrack { clearTrack() }
+            return
+        }
+        let key = "spotify|\(state.trackURI)"
+        apply(position: state.position, at: state.capturedAt, playing: state.isPlaying, isNewTrack: key != trackKey)
+        if key != trackKey {
+            setTrack(key: key, title: state.title, artist: state.artist, album: state.album, duration: state.duration)
+            spotifyURI = state.trackURI
+        }
+        if artwork == nil { spotify.fetchArtwork(for: state.trackURI) }
+    }
+
+    private func spotifyStateChanged(_ state: SpotifyRemoteManager.State) {
+        spotifyState = state
+        if state == .connected { spotifyHasReported = false }
+        if case .failed = state {
+            spotifyWasPlaying = false
+            // Spotify is closed or asleep: what's on screen is no longer playing.
+            if activeSource == .spotify { clearTrack() }
+            checkPlayers()
+        }
+    }
+
+    /// The time and play state a player reports. Small differences are left alone, so the
+    /// lyrics don't twitch and the widgets aren't reloaded for nothing.
+    private func apply(position reported: Double, at time: Date, playing: Bool, isNewTrack: Bool) {
+        guard isNewTrack || Date() >= ignoreReportsUntil else { return }
+        let drift = abs(reported - livePosition(at: time))
+        guard isNewTrack || playing != isPlaying || drift > 0.25 else { return }
+        anchor(reported, at: time, playing: playing)
+        if !isNewTrack { publishSoon() }
+    }
+
+    private func anchor(_ position: Double, at time: Date = .now, playing: Bool) {
+        anchorPosition = position
+        anchorTime = time
+        isPlaying = playing
+        pausedSince = playing ? nil : (pausedSince ?? .now)
+        self.position = livePosition()
+        updateCurrentLine()
+    }
+
+    private func livePosition(at date: Date = .now) -> Double {
+        let time = isPlaying ? anchorPosition + date.timeIntervalSince(anchorTime) : anchorPosition
+        return duration > 0 ? min(max(0, time), duration) : max(0, time)
+    }
+
+    private func setTrack(key: String, title: String, artist: String, album: String, duration: Double) {
+        lyricsTask?.cancel()
+        artworkTask?.cancel()
+        trackKey = key
+        self.title = title
+        self.artist = artist
+        self.album = album
+        self.duration = duration
+        position = livePosition()
+        artwork = nil
+        coverJPEG = nil
+        accent = CoverColors.fallback(for: key)
+        lines = []
+        currentLine = nil
+        publishSoon()
+        loadLyrics()
+    }
+
+    private func loadLyrics() {
+        let key = trackKey, title = title, artist = artist, duration = duration
+        lyricsTask?.cancel()
+        isLoadingLyrics = true
+        lyricsFailed = false
+        lyricsTask = Task { [weak self] in
+            let found = await IOSLyricsService.fetchLyrics(title: title, artist: artist, duration: duration)
+            guard !Task.isCancelled, let self, self.trackKey == key else { return }
+            self.lines = found ?? []
+            self.lyricsFailed = found == nil
+            self.isLoadingLyrics = false
+            self.updateCurrentLine()
+            self.publishSoon()
+        }
+    }
+
+    private func setArtwork(_ image: UIImage) {
+        artwork = image
+        coverJPEG = CoverColors.jpeg(image, side: 276)  // 92 pt, the largest one shown, at 3x
+        accent = CoverColors.accent(from: image) ?? accent
+        // Before the Live Activity is told about it, or it would look for a file not there yet.
+        WidgetSnapshotStore.saveLiveActivityArtwork(CoverColors.jpeg(image, side: 96))
+        publishSoon()
+    }
+
+    // MARK: - Demo
+
+    func toggleDemo() {
+        if isDemoMode {
+            switchSource(to: sourceBeforeDemo)
+            catchUp()
+            return
+        }
+        sourceBeforeDemo = activeSource
+        activeSource = .demo
+        clearTrack()
+        trackKey = "demo"
+        title = "Paper Lanterns (Demo)"
+        artist = "Lyrix"
+        album = "Demo Session"
+        duration = 28
+        lines = IOSLyricsService.demoLines
+        accent = WidgetRGB(r: 0.85, g: 0.36, b: 0.31)
+        anchor(0, playing: true)
+        if let image = DemoCover.png.flatMap(UIImage.init(data:)) { setArtwork(image) }
+        publishSoon()
+    }
+
+    // MARK: - Controls
+
+    func playPause() {
+        let playing = !isPlaying
+        switch activeSource {
+        case .demo: break
+        case .spotify:
+            guard spotify.isConnected else { return spotify.connectQuietly() }
+            spotify.togglePlayPause()
+            spotifyWasPlaying = playing
+        case .appleMusic:
+            if playing { player.play() } else { player.pause() }
+            appleWasPlaying = playing
+        }
+        // The button answers at once; the player confirms a moment later.
+        ignoreReportsUntil = .now.addingTimeInterval(0.8)
+        anchor(livePosition(), playing: playing)
+        publishSoon()
+    }
+
+    func nextTrack() { skip(forward: true) }
+    func previousTrack() { skip(forward: false) }
+
+    private func skip(forward: Bool) {
+        switch activeSource {
+        case .demo:
+            anchor(0, playing: isPlaying)
+            publishSoon()
+        case .spotify:
+            guard spotify.isConnected else { return spotify.connectQuietly() }
+            if forward { spotify.nextTrack() } else { spotify.previousTrack() }
+        case .appleMusic:
+            if forward { player.skipToNextItem() } else { player.skipToPreviousItem() }
+        }
+    }
+
+    func seek(to time: Double) {
+        let target = min(max(0, time), max(duration, 1))
+        switch activeSource {
+        case .demo: break
+        case .spotify:
+            guard spotify.isConnected else { return spotify.connectQuietly() }
+            spotify.seek(to: target)
+        case .appleMusic: player.currentPlaybackTime = target
+        }
+        ignoreReportsUntil = .now.addingTimeInterval(0.8)
+        anchor(target, playing: isPlaying)
+        publishSoon()
+    }
+
+    /// A button on a widget: iOS wakes the app in the background for it.
     func handleWidgetCommand(_ action: String) async {
+        let wasStarted = isStarted
         start()
-        if activeSource == .spotify, !isSpotifyConnected {
-            spotify.reconnectIfNeeded()
-            try? await Task.sleep(for: .milliseconds(350))
+        isWindingDown = false  // awake again, for a little while
+        if !wasStarted, isInBackground { live.adopt() }
+        beginBackgroundTime()
+        if wasStarted, action == "sync" || !spotify.isConnected { catchUp() }
+
+        if activeSource == .spotify || spotify.state == .connecting {
+            let ready = await spotify.waitUntilReady(timeout: 6)
+            // Spotify can't be reached: never start Apple Music in its place.
+            if !ready, activeSource == .spotify {
+                published = nil
+                return publishNow()
+            }
         }
         switch action {
         case "playPause": playPause()
@@ -173,518 +481,190 @@ final class IOSPlayerModel {
         case "previous": previousTrack()
         default: break
         }
-        try? await Task.sleep(for: .milliseconds(350))
-        if activeSource == .spotify {
-            spotify.refreshPlayerState()
-        } else if activeSource == .appleMusic {
-            refreshFromAppleMusic()
-        }
+        // Time for the player to change song, then for its cover and lyrics to arrive.
+        try? await Task.sleep(for: .milliseconds(900))
+        spotify.refreshPlayerState()
+        checkPlayers()
+        for _ in 0..<20 where isLoadingLyrics || !hasTrack { try? await Task.sleep(for: .milliseconds(150)) }
+        published = nil
+        publishNow()
     }
+
+    // MARK: - Every moment
+
+    private func tick() {
+        let now = Date()
+        if isPlaying {
+            position = livePosition(at: now)
+            updateCurrentLine()
+            if isDemoMode, position >= duration {
+                anchor(0, playing: true)
+                publishSoon()
+            }
+        }
+        if now.timeIntervalSince(lastPlayerCheck) >= 1 { checkPlayers() }
+        if PlaybackRules.activityExpired(pausedSince: pausedSince, now: now) {
+            endLiveActivity()
+        } else {
+            syncLiveActivity(force: false)
+        }
+        if isInBackground, UIApplication.shared.backgroundTimeRemaining < 7 { windDown() }
+    }
+
+    private func updateCurrentLine() {
+        let time = position + 0.15
+        let line = lines.lastIndex { $0.time <= time }
+        if line != currentLine { currentLine = line }
+    }
+
+    // MARK: - Leaving and coming back
 
     func handleScenePhase(_ phase: ScenePhase) {
         switch phase {
         case .active:
-            endBackgroundTaskIfNeeded()
-            if activeSource == .spotify {
-                spotify.reconnectIfNeeded()
-                spotify.refreshPlayerState()
-            } else if activeSource == .appleMusic {
-                refreshFromAppleMusic()
-            }
+            isInBackground = false
+            isWindingDown = false
+            endBackgroundTime()
+            isPinned = false
+            live.appOpened()
+            lastActivityKey = ""
+            if isStarted { catchUp() } else { start() }
         case .background:
-            if hasTrack && isPlaying {
-                beginShortBackgroundTask()
-                ensureLiveActivityLoop()
-            } else {
-                spotify.disconnectForBackground()
-            }
+            isInBackground = true
+            beginBackgroundTime()
+            // The Home Screen is what's looked at now: give the widgets the very latest.
+            publishNow()
+        case .inactive:
+            // Leaving: the island is about to show the card. A card it has never shown closes and
+            // opens again at its first update, so that update must be there before it appears.
+            if !isInBackground { syncLiveActivity(force: true) }
         default:
             break
         }
     }
 
-    private func beginShortBackgroundTask() {
-        guard backgroundTaskID == .invalid else { return }
-        backgroundTaskID = UIApplication.shared.beginBackgroundTask(withName: "LyricsLiveActivitySync") { [weak self] in
-            Task { @MainActor [weak self] in
-                self?.spotify.disconnectForBackground()
-                self?.endBackgroundTaskIfNeeded()
+    /// iOS gives about 30 seconds after leaving the app.
+    private func beginBackgroundTime() {
+        guard isInBackground, backgroundTask == .invalid else { return }
+        backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "FollowSong") { [weak self] in
+            MainActor.assumeIsolated { self?.endBackgroundTime() }
+        }
+    }
+
+    private func endBackgroundTime() {
+        guard backgroundTask != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(backgroundTask)
+        backgroundTask = .invalid
+    }
+
+    /// About to be put to sleep: from here on nobody can tell the Live Activity what's playing.
+    /// It stays, with what remains true without the app: the song and its time, not the lines.
+    /// `isWindingDown` stays on until the app wakes up, so nothing puts a line back.
+    private func windDown() {
+        guard !isWindingDown, backgroundTask != .invalid else { return }
+        isWindingDown = true
+        Task {
+            publishNow()
+            let rest = restingCard()
+            await live.rest(rest.state, until: rest.until)
+            // Back in the app in the meantime: carry on as if nothing happened.
+            if isInBackground {
+                spotify.disconnect()
+                endBackgroundTime()
             }
         }
     }
 
-    private func endBackgroundTaskIfNeeded() {
-        guard backgroundTaskID != .invalid else { return }
-        UIApplication.shared.endBackgroundTask(backgroundTaskID)
-        backgroundTaskID = .invalid
+    /// What stays on show once the app no longer follows the song, and until when.
+    private func restingCard() -> (state: LiveActivityController.State, until: Date?) {
+        var state = activityState()
+        state.isResting = true
+        let until = PlaybackRules.restingUntil(isPlaying: isPlaying, position: livePosition(), duration: duration, now: .now)
+        return (state, until)
     }
 
-    func toggleDemo() {
-        isDemoMode.toggle()
-        if isDemoMode {
-            activeSource = .demo
-            title = "Paper Lanterns (Demo)"
-            artist = "Lyrix"
-            album = "Demo Session"
-            duration = 28
-            demoAnchorPos = 0
-            demoAnchorTime = .now
-            position = 0
-            isPlaying = true
-            artwork = nil
-            accent = WidgetRGB(r: 0.85, g: 0.36, b: 0.31)
-            lines = IOSLyricsService.demoLines
-            isLoadingLyrics = false
-            publishWidgetSnapshot()
-        } else {
-            lastTrackKey = ""
-            if isSpotifyConnected {
-                activeSource = .spotify
-            } else {
-                activeSource = .appleMusic
-                refreshFromAppleMusic()
-            }
+    /// Closed from the app switcher: the song goes on, so its card and the widgets do too.
+    private func appWillClose() {
+        isWindingDown = true
+        publishNow()
+        let rest = restingCard()
+        LiveActivityController.restAllNow(last: rest.state, until: rest.until)
+    }
+
+    // MARK: - Widgets
+
+    /// Several changes come together (song, cover, lyrics): reload the widgets once for all.
+    private func publishSoon() {
+        publishTask?.cancel()
+        publishTask = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(250))
+            guard !Task.isCancelled else { return }
+            self?.publishNow()
         }
     }
 
-    func playPause() {
-        if isDemoMode {
-            if isPlaying {
-                demoAnchorPos = position
-                isPlaying = false
-            } else {
-                demoAnchorTime = .now
-                isPlaying = true
-            }
-            publishWidgetSnapshot()
-            return
+    private func publishNow() {
+        publishTask?.cancel()
+        // Don't blank the widgets while Spotify is still answering.
+        if !hasTrack, activeSource == .spotify, spotify.state == .connecting { return }
+        var snapshot = WidgetSnapshot.empty
+        if hasTrack {
+            snapshot = WidgetSnapshot(
+                trackTitle: title, artist: artist, album: album, isPlaying: isPlaying,
+                position: livePosition(), duration: duration, capturedAt: .now, offset: 0,
+                lines: lines, accent: accent, artworkJPEG: coverJPEG)
         }
-        if activeSource == .spotify && isSpotifyConnected {
-            spotify.togglePlayPause()
-            return
-        }
-        if player.playbackState == .playing {
-            player.pause()
-        } else {
-            player.play()
-        }
-        refreshFromAppleMusic()
-    }
-
-    func nextTrack() {
-        if isDemoMode {
-            demoAnchorPos = 0
-            demoAnchorTime = .now
-            position = 0
-            publishWidgetSnapshot()
-            return
-        }
-        if activeSource == .spotify && isSpotifyConnected {
-            spotify.nextTrack()
-            return
-        }
-        player.skipToNextItem()
-        refreshFromAppleMusic()
-    }
-
-    func previousTrack() {
-        if isDemoMode {
-            demoAnchorPos = 0
-            demoAnchorTime = .now
-            position = 0
-            publishWidgetSnapshot()
-            return
-        }
-        if activeSource == .spotify && isSpotifyConnected {
-            spotify.previousTrack()
-            return
-        }
-        player.skipToPreviousItem()
-        refreshFromAppleMusic()
-    }
-
-    func seek(to time: Double) {
-        let clamped = min(max(0, time), max(duration, 1))
-        if isDemoMode {
-            demoAnchorPos = clamped
-            demoAnchorTime = .now
-            position = clamped
-            publishWidgetSnapshot()
-            return
-        }
-        if activeSource == .spotify && isSpotifyConnected {
-            spotifyAnchorPos = clamped
-            spotifyAnchorTime = .now
-            position = clamped
-            spotify.seek(to: clamped)
-            publishWidgetSnapshot()
-            return
-        }
-        player.currentPlaybackTime = clamped
-        position = clamped
-        publishWidgetSnapshot()
-    }
-
-    func activeLineIndex(leadIn: Double = 0) -> Int? {
-        guard !lines.isEmpty else { return nil }
-        let t = position + leadIn
-        var match: Int?
-        for (idx, line) in lines.enumerated() where line.time <= t {
-            match = idx
-        }
-        return match
-    }
-
-    private func tick() {
-        if isDemoMode {
-            guard isPlaying else { return }
-            let elapsed = Date().timeIntervalSince(demoAnchorTime)
-            let nextPos = demoAnchorPos + elapsed
-            if nextPos >= duration {
-                demoAnchorPos = 0
-                demoAnchorTime = .now
-                position = 0
-                publishWidgetSnapshot()
-            } else {
-                position = nextPos
-                syncLiveActivity(force: false)
-            }
-            return
-        }
-
-        if activeSource == .spotify {
-            guard isSpotifyConnected else { return }
-            let now = Date()
-            if isPlaying {
-                let elapsed = now.timeIntervalSince(spotifyAnchorTime)
-                position = min(max(0, spotifyAnchorPos + elapsed), max(duration, 1))
-                syncLiveActivity(force: false)
-            }
-            // Poll Spotify every 2 s as a safety net so natural track changes are never missed.
-            if now.timeIntervalSince(lastSpotifyPoll) >= 2.0 {
-                lastSpotifyPoll = now
-                spotify.refreshPlayerState()
-            }
-            return
-        }
-
-        guard activeSource == .appleMusic else { return }
-
-        // Always verify whether Apple Music's nowPlayingItem changed (notifications can be dropped).
-        let currentKey: String
-        if let item = player.nowPlayingItem {
-            currentKey = "\(item.title ?? "")|\(item.artist ?? "")|\(Int(item.playbackDuration.rounded()))"
-        } else {
-            currentKey = ""
-        }
-        if currentKey != lastTrackKey {
-            refreshFromAppleMusic()
-            return
-        }
-
-        let currentPos = player.currentPlaybackTime
-        if currentPos.isFinite && currentPos >= 0 {
-            position = currentPos
-        }
-        let playingNow = player.playbackState == .playing
-        if playingNow != isPlaying {
-            isPlaying = playingNow
-            publishWidgetSnapshot()
-        } else if playingNow, hasTrack, lastPublishedAt != .distantPast {
-            let expected = lastPublishedPos + Date().timeIntervalSince(lastPublishedAt)
-            if abs(position - expected) > 0.5 {
-                publishWidgetSnapshot()
-            } else {
-                syncLiveActivity(force: false)
-            }
-        }
-    }
-
-    private func applySpotifyState(_ state: SpotifyPlayerSnapshot) {
-        guard !isDemoMode else { return }
-        let wasPlaying = isPlaying
-        activeSource = .spotify
-        let key = "spotify|\(state.trackURI)"
-
-        title = state.title
-        artist = state.artist
-        album = state.album
-        duration = state.duration
-        spotifyAnchorPos = state.position
-        spotifyAnchorTime = state.capturedAt
-        position = state.position
-        isPlaying = state.isPlaying
-        lastSpotifyURI = state.trackURI
-
-        if key != lastTrackKey {
-            lastTrackKey = key
-            artwork = nil
-            accent = Self.fallbackColor(for: key)
-            lines = []
-            isLoadingLyrics = true
-            publishWidgetSnapshot()
-
-            lyricsTask?.cancel()
-            lyricsTask = Task { [weak self] in
-                let found = await IOSLyricsService.fetchLyrics(
-                    title: state.title,
-                    artist: state.artist,
-                    duration: state.duration
-                )
-                guard !Task.isCancelled else { return }
-                await MainActor.run {
-                    guard self?.lastTrackKey == key else { return }
-                    self?.lines = found
-                    self?.isLoadingLyrics = false
-                    self?.publishWidgetSnapshot()
-                }
-            }
-        } else {
-            let expected = lastPublishedPos + state.capturedAt.timeIntervalSince(lastPublishedAt)
-            if state.isPlaying != wasPlaying || abs(state.position - expected) > 0.6 {
-                publishWidgetSnapshot()
-            }
-        }
-    }
-
-    private func refreshFromAppleMusic() {
-        guard !isDemoMode, activeSource != .spotify else { return }
-        guard let item = player.nowPlayingItem else {
-            if hasTrack {
-                title = ""
-                artist = ""
-                album = ""
-                duration = 0
-                position = 0
-                isPlaying = false
-                lines = []
-                artwork = nil
-                accent = .fallback
-                lastTrackKey = ""
-                publishWidgetSnapshot()
-            }
-            return
-        }
-
-        let newTitle = item.title ?? ""
-        let newArtist = item.artist ?? ""
-        let newAlbum = item.albumTitle ?? ""
-        let newDuration = item.playbackDuration
-        let key = "\(newTitle)|\(newArtist)|\(Int(newDuration.rounded()))"
-
-        title = newTitle
-        artist = newArtist
-        album = newAlbum
-        duration = newDuration
-        let currentPos = player.currentPlaybackTime
-        position = (currentPos.isFinite && currentPos >= 0) ? currentPos : 0
-        isPlaying = player.playbackState == .playing
-
-        if key != lastTrackKey {
-            lastTrackKey = key
-            artwork = item.artwork?.image(at: CGSize(width: 240, height: 240))
-            accent = Self.extractAccent(from: artwork) ?? Self.fallbackColor(for: key)
-            lines = []
-            isLoadingLyrics = true
-            publishWidgetSnapshot()
-
-            lyricsTask?.cancel()
-            lyricsTask = Task { [weak self] in
-                let found = await IOSLyricsService.fetchLyrics(title: newTitle, artist: newArtist, duration: newDuration)
-                guard !Task.isCancelled else { return }
-                await MainActor.run {
-                    guard self?.lastTrackKey == key else { return }
-                    self?.lines = found
-                    self?.isLoadingLyrics = false
-                    self?.publishWidgetSnapshot()
-                }
-            }
-        } else {
-            publishWidgetSnapshot()
-        }
-    }
-
-    private func publishWidgetSnapshot() {
-        guard hasTrack else {
-            lastPublishedAt = .distantPast
-            WidgetSnapshotStore.save(.empty)
-            WidgetSnapshotStore.saveLiveActivityArtwork(nil)
-            WidgetCenter.shared.reloadTimelines(ofKind: WidgetSnapshotStore.iosWidgetKind)
-            WidgetCenter.shared.reloadTimelines(ofKind: WidgetSnapshotStore.vinylWidgetKind)
-            endLiveActivity()
-            return
-        }
-        let jpeg = artwork.flatMap { img -> Data? in
-            let renderer = UIGraphicsImageRenderer(size: CGSize(width: 160, height: 160))
-            let resized = renderer.image { _ in img.draw(in: CGRect(x: 0, y: 0, width: 160, height: 160)) }
-            return resized.jpegData(compressionQuality: 0.72)
-        }
-        WidgetSnapshotStore.saveLiveActivityArtwork(jpeg)
-        // Sample a fresh playback time right alongside `capturedAt` so async lyrics loads
-        // or image encoding never make the widgets lag behind the song.
-        let capturedAt = Date()
-        if activeSource == .spotify {
-            if isPlaying {
-                let elapsed = capturedAt.timeIntervalSince(spotifyAnchorTime)
-                position = min(max(0, spotifyAnchorPos + elapsed), max(duration, 1))
-            }
-        } else if activeSource == .appleMusic {
-            let fresh = player.currentPlaybackTime
-            if fresh.isFinite && fresh >= 0 {
-                position = fresh
-            }
-            isPlaying = player.playbackState == .playing
-        }
-        lastPublishedPos = position
-        lastPublishedAt = capturedAt
-        let snapshot = WidgetSnapshot(
-            trackTitle: title,
-            artist: artist,
-            album: album,
-            isPlaying: isPlaying,
-            position: position,
-            duration: duration,
-            capturedAt: capturedAt,
-            offset: 0,
-            lines: lines,
-            accent: accent,
-            artworkJPEG: jpeg
-        )
+        if let published, snapshot.showsTheSame(as: published) { return }
+        published = snapshot
         WidgetSnapshotStore.save(snapshot)
         WidgetCenter.shared.reloadTimelines(ofKind: WidgetSnapshotStore.iosWidgetKind)
         WidgetCenter.shared.reloadTimelines(ofKind: WidgetSnapshotStore.vinylWidgetKind)
-        syncLiveActivity(force: true)
+        if hasTrack { syncLiveActivity(force: true) } else { endLiveActivity() }
     }
 
-    // MARK: - Live Activity (Lock Screen and Dynamic Island)
+    // MARK: - Live Activity
 
-    private func syncLiveActivity(force: Bool) {
-        guard hasTrack else {
-            endLiveActivity()
-            return
-        }
-        guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
-
-        let leadIn = 0.28
-        let activeIdx = activeLineIndex(leadIn: leadIn)
-        let currentText: String
-        let nextText: String?
-        if let idx = activeIdx, idx < lines.count {
-            currentText = lines[idx].text
-            nextText = (idx + 1 < lines.count) ? lines[idx + 1].text : nil
-        } else {
-            currentText = title
-            nextText = lines.first?.text ?? (artist.isEmpty ? nil : artist)
-        }
-
-        let artKey = artwork != nil ? lastTrackKey : ""
-        let key = "\(title)|\(currentText)|\(nextText ?? "")|\(isPlaying)|\(activeSource.rawValue)|\(artKey)|\(liveSpinStep)"
-        guard force || key != lastActivityKey else { return }
-        lastActivityKey = key
-
-        let prog = duration > 0 ? min(max(position / duration, 0), 1) : 0
-        let state = LyricsActivityAttributes.ContentState(
+    private func activityState() -> LiveActivityController.State {
+        let line = currentLine.flatMap { lines.indices.contains($0) ? lines[$0].text : nil }
+        let next = currentLine.map { $0 + 1 } ?? 0
+        let now = Date(), time = livePosition(at: now)
+        let begins = now.addingTimeInterval(-time)
+        return LyricsActivityAttributes.ContentState(
             trackTitle: title,
             artist: artist,
-            currentLine: currentText,
-            nextLine: nextText,
+            currentLine: line ?? title,
+            nextLine: lines.indices.contains(next) ? lines[next].text : (line == nil && !artist.isEmpty ? artist : nil),
             isPlaying: isPlaying,
-            progress: prog,
+            progress: duration > 0 ? min(max(time / duration, 0), 1) : 0,
             accent: accent,
             sourceName: activeSource.rawValue,
-            artworkKey: artKey,
-            vinylDegrees: Double(liveSpinStep) * 36.0,
-            spinDuration: isPlaying ? 1.0 : 0
-        )
-        let content = ActivityContent(state: state, staleDate: Date().addingTimeInterval(30))
-
-        Task { @MainActor in
-            if let existing = Activity<LyricsActivityAttributes>.activities.first {
-                await existing.update(content)
-            } else {
-                let attributes = LyricsActivityAttributes(sessionID: UUID().uuidString)
-                _ = try? Activity<LyricsActivityAttributes>.request(
-                    attributes: attributes,
-                    content: content,
-                    pushType: nil
-                )
-            }
-        }
-
-        ensureLiveActivityLoop()
+            artworkKey: artwork == nil ? "" : trackKey,
+            vinylDegrees: Double(spinStep) * 36,
+            spinDuration: isPlaying ? 1 : 0,
+            songStart: isPlaying && duration > 0 ? begins : nil,
+            songEnd: isPlaying && duration > 0 ? begins.addingTimeInterval(duration) : nil)
     }
 
-    /// Strict 1.0 s periodic loop while playing so the Lock Screen & Dynamic Island vinyl
-    /// spins at a 100% constant 36°/sec completely independent of lyric changes.
-    private func ensureLiveActivityLoop() {
-        guard hasTrack, isPlaying else {
-            liveActivityTimerTask?.cancel()
-            liveActivityTimerTask = nil
-            return
+    /// One update a second to turn the record while it can be seen, plus one per line.
+    private func syncLiveActivity(force: Bool) {
+        guard showsLiveActivity, hasTrack, !isWindingDown else { return }
+        guard !PlaybackRules.activityExpired(pausedSince: pausedSince, now: .now) else { return }
+        let second = Int(position)
+        if isPlaying, second != lastSpinSecond {
+            lastSpinSecond = second
+            spinStep += 1
         }
-        guard liveActivityTimerTask == nil else { return }
-
-        liveActivityTimerTask = Task { @MainActor [weak self] in
-            let clock = ContinuousClock()
-            var nextTick = clock.now.advanced(by: .seconds(1))
-            while !Task.isCancelled {
-                try? await clock.sleep(until: nextTick, tolerance: .milliseconds(20))
-                nextTick = nextTick.advanced(by: .seconds(1))
-                guard !Task.isCancelled, let self, self.hasTrack, self.isPlaying else { break }
-                if self.activeSource == .spotify {
-                    self.position = min(max(0, self.spotifyAnchorPos + Date().timeIntervalSince(self.spotifyAnchorTime)), max(self.duration, 1))
-                } else if self.isDemoMode {
-                    self.position = min(max(0, self.demoAnchorPos + Date().timeIntervalSince(self.demoAnchorTime)), max(self.duration, 1))
-                } else {
-                    let fresh = self.player.currentPlaybackTime
-                    if fresh.isFinite && fresh >= 0 { self.position = fresh }
-                }
-                self.liveSpinStep += 1
-                self.syncLiveActivity(force: true)
-            }
-            self?.liveActivityTimerTask = nil
-        }
+        // In the app itself nobody sees it: every few seconds is enough to keep it fresh.
+        let beat = isInBackground ? spinStep : spinStep / 5
+        let key = "\(trackKey)|\(currentLine ?? -1)|\(isPlaying)|\(artwork != nil)|\(lines.count)|\(beat)"
+        guard force || key != lastActivityKey else { return }
+        lastActivityKey = key
+        live.show(activityState(), canStart: isPlaying && !isInBackground)
     }
 
     private func endLiveActivity() {
-        liveActivityTimerTask?.cancel()
-        liveActivityTimerTask = nil
-        liveSpinStep = 0
+        guard live.isShowing else { return }
         lastActivityKey = ""
-        Task { @MainActor in
-            for activity in Activity<LyricsActivityAttributes>.activities {
-                await activity.end(nil, dismissalPolicy: .immediate)
-            }
-        }
-    }
-
-    private static func extractAccent(from image: UIImage?) -> WidgetRGB? {
-        guard let cg = image?.cgImage else { return nil }
-        let side = 8
-        var pixels = [UInt8](repeating: 0, count: side * side * 4)
-        guard let ctx = CGContext(
-            data: &pixels, width: side, height: side, bitsPerComponent: 8,
-            bytesPerRow: side * 4, space: CGColorSpaceCreateDeviceRGB(),
-            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-        ) else { return nil }
-        ctx.draw(cg, in: CGRect(x: 0, y: 0, width: side, height: side))
-        var rSum = 0.0, gSum = 0.0, bSum = 0.0, count = 0.0
-        for i in stride(from: 0, to: pixels.count, by: 4) {
-            rSum += Double(pixels[i]) / 255
-            gSum += Double(pixels[i + 1]) / 255
-            bSum += Double(pixels[i + 2]) / 255
-            count += 1
-        }
-        guard count > 0 else { return nil }
-        return WidgetRGB(r: rSum / count, g: gSum / count, b: bSum / count)
-    }
-
-    private static func fallbackColor(for seed: String) -> WidgetRGB {
-        let hash = seed.utf8.reduce(5381) { (($0 << 5) &+ $0) &+ Int($1) }
-        let hue = Double(abs(hash) % 360) / 360.0
-        let uiColor = UIColor(hue: hue, saturation: 0.55, brightness: 0.65, alpha: 1)
-        var r: CGFloat = 0.2, g: CGFloat = 0.2, b: CGFloat = 0.3, a: CGFloat = 1
-        uiColor.getRed(&r, green: &g, blue: &b, alpha: &a)
-        return WidgetRGB(r: r, g: g, b: b)
+        Task { await live.end() }
     }
 }

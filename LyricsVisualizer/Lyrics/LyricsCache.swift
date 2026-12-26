@@ -4,8 +4,9 @@ import Foundation
 /// Lyrics saved on this Mac only, in the app's sandbox container (Caches).
 /// Works offline and saves LRCLIB requests.
 nonisolated struct LyricsCache: Sendable {
-    /// "Not found" is retried after a day: LRCLIB may add the song later (risk B1).
-    static let notFoundLifetime: TimeInterval = 24 * 60 * 60
+    /// "Not found" and lyrics without times are looked up again after a day: LRCLIB may have
+    /// synced ones by then (risk B1).
+    static let unsyncedLifetime: TimeInterval = 24 * 60 * 60
 
     private struct Entry: Codable {
         var result: LyricsResult
@@ -18,13 +19,16 @@ nonisolated struct LyricsCache: Sendable {
         self.folder = folder
     }
 
-    func result(for query: LyricsQuery) -> LyricsResult? {
+    func result(for query: LyricsQuery, evenOld: Bool = false) -> LyricsResult? {
         guard let data = try? Data(contentsOf: file(for: query)),
               let entry = try? JSONDecoder().decode(Entry.self, from: data) else { return nil }
-        if entry.result == .notFound, Date.now.timeIntervalSince(entry.savedAt) > Self.notFoundLifetime {
-            return nil
+        if evenOld { return entry.result }
+        switch entry.result {
+        case .notFound, .plain:
+            return Date.now.timeIntervalSince(entry.savedAt) > Self.unsyncedLifetime ? nil : entry.result
+        case .synced, .syncedOtherVersion, .instrumental:
+            return entry.result
         }
-        return entry.result
     }
 
     func save(_ result: LyricsResult, for query: LyricsQuery) {

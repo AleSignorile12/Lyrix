@@ -119,4 +119,24 @@ struct StardustBlankLineTests {
         #expect(field.target(song: 15, scene: scene(blank, next: nextVerse)).0 != "record")
         #expect(field.target(song: 25, scene: scene(blank, next: nextVerse)).0 == "record")
     }
+
+    /// Opening, resizing or going full screen: the strokes are the word at once, never spread
+    /// across the stage while macOS animates the window.
+    @Test func aNewSizeShowsTheWordAtOnce() {
+        let field = StardustField()
+        let verse = line([word("hello", 8, 10), word("there", 10, 11)], start: 8, end: 12)
+        let nextVerse = line([word("again", 16, 17)], start: 16, end: 18)
+        func prepare(_ width: Double, song: Double, _ now: WordLine) {
+            field.prepare(size: CGSize(width: width, height: width / 2), now: song, song: song,
+                          scene: scene(now, next: nextVerse), instant: false, still: false)
+        }
+        prepare(800, song: 9, verse)
+        #expect(field.isInPlace)
+        prepare(1000, song: 9.1, verse)
+        #expect(field.isInPlace)
+        prepare(1000, song: 10, verse)  // the next word still flies in
+        #expect(!field.isInPlace)
+        prepare(1200, song: 13, line([], start: 12, end: 16))  // between two lines
+        #expect(field.isInPlace)
+    }
 }

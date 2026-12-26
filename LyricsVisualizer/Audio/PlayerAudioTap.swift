@@ -23,7 +23,7 @@ nonisolated final class PlayerAudioTap: @unchecked Sendable {
         description.isProcessRestoreEnabled = true  // keep working if the player restarts
         description.isPrivate = true
         description.muteBehavior = .unmuted
-        description.name = "LyricsVisualizer"
+        description.name = "Lyrix"
         var status = AudioHardwareCreateProcessTap(description, &tapID)
         guard status == noErr else { throw .tap(status) }
 
@@ -37,7 +37,7 @@ nonisolated final class PlayerAudioTap: @unchecked Sendable {
         self.format = format
 
         var device: [String: Any] = [
-            kAudioAggregateDeviceNameKey: "LyricsVisualizer Listener",
+            kAudioAggregateDeviceNameKey: "Lyrix Listener",
             kAudioAggregateDeviceUIDKey: UUID().uuidString,
             kAudioAggregateDeviceIsPrivateKey: true,
             kAudioAggregateDeviceIsStackedKey: false,

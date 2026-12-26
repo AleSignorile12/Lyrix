@@ -13,26 +13,42 @@ nonisolated struct SpotifyPlayerSnapshot: Sendable {
     let capturedAt: Date
 }
 
-/// Manages the local Spotify iOS App Remote connection (no backend server required).
+/// The local connection to the Spotify app (App Remote, no server).
+///
+/// Spotify only answers while it's awake, so a failed connection says nothing about the login:
+/// the login is kept, and the Spotify app is opened only from a tap on Connect, once per tap.
 @MainActor
 final class SpotifyRemoteManager: NSObject {
+    enum State: Equatable {
+        /// Not connected, and nothing under way.
+        case idle
+        case connecting
+        /// The Spotify app is open for the person to say yes.
+        case authorizing
+        case connected
+        case failed(String)
+    }
+
     static let clientID = "ab8fb6309e1843a58cb1d2b29296dfea"
     static let redirectURL = URL(string: "lyricsvisualizer://spotify-callback")!
 
     private static let tokenDefaultsKey = "spotifyAppRemoteAccessToken"
+    private static let attemptsPerConnect = 3
+    /// The SDK sometimes never answers: give up on an attempt after this.
+    private static let attemptTimeout: Duration = .seconds(4)
 
-    var onConnectionChanged: ((Bool, String?) -> Void)?
+    var onStateChanged: ((State) -> Void)?
     var onPlayerState: ((SpotifyPlayerSnapshot) -> Void)?
     var onArtwork: ((String, UIImage) -> Void)?
 
-    private(set) var isConnected = false
-    private(set) var lastStatusMessage: String?
-
-    private lazy var configuration: SPTConfiguration = {
-        SPTConfiguration(clientID: Self.clientID, redirectURL: Self.redirectURL)
-    }()
+    private(set) var state: State = .idle {
+        didSet { if state != oldValue { onStateChanged?(state) } }
+    }
+    /// The first player state after connecting has arrived, so commands act on what's playing.
+    private(set) var isReady = false
 
     private lazy var appRemote: SPTAppRemote = {
+        let configuration = SPTConfiguration(clientID: Self.clientID, redirectURL: Self.redirectURL)
         let remote = SPTAppRemote(configuration: configuration, logLevel: .error)
         remote.delegate = self
         if let savedToken = UserDefaults.standard.string(forKey: Self.tokenDefaultsKey), !savedToken.isEmpty {
@@ -41,139 +57,197 @@ final class SpotifyRemoteManager: NSObject {
         return remote
     }()
 
-    private var lastArtworkURI = ""
-    private var lastIsPaused = true
-    private var wantsConnection = false
-    private var isBackgroundDisconnect = false
+    private var artworkURI = ""
+    private var isPaused = true
+    /// The connection under way was asked for with a tap: it may open Spotify if it has to.
+    private var mayOpenSpotify = false
+    private var attemptsLeft = 0
+    private var attemptTask: Task<Void, Never>?
 
-    func connectOrAuthorize() {
-        wantsConnection = true
-        lastStatusMessage = "Connecting to Spotify…"
-        onConnectionChanged?(false, lastStatusMessage)
+    var hasLogin: Bool { !(appRemote.connectionParameters.accessToken ?? "").isEmpty }
+    var isConnected: Bool { state == .connected }
 
-        if let token = appRemote.connectionParameters.accessToken, !token.isEmpty {
-            appRemote.connect()
+    // MARK: - Connecting
+
+    /// Connects without ever leaving the app. Does nothing without a login.
+    func connectQuietly() {
+        guard hasLogin, state != .connected, state != .connecting else { return }
+        beginConnecting()
+    }
+
+    /// From a tap: tries quietly first, and opens Spotify only when that's the only way.
+    func connectFromTap() {
+        guard state != .connected else { return refreshPlayerState() }
+        mayOpenSpotify = true
+        if hasLogin {
+            if state != .connecting { beginConnecting() }
         } else {
-            authorizeInSpotifyApp()
+            openSpotifyToAuthorize()
         }
     }
 
     func disconnect() {
-        wantsConnection = false
-        if appRemote.isConnected {
-            appRemote.disconnect()
-        }
-        isConnected = false
-        lastStatusMessage = nil
-        onConnectionChanged?(false, nil)
+        attemptTask?.cancel()
+        attemptsLeft = 0
+        mayOpenSpotify = false
+        isReady = false
+        state = .idle
+        if appRemote.isConnected { appRemote.disconnect() }
     }
 
-    func reconnectIfNeeded() {
-        isBackgroundDisconnect = false
-        guard wantsConnection, !appRemote.isConnected,
-              let token = appRemote.connectionParameters.accessToken, !token.isEmpty else { return }
-        appRemote.connect()
+    /// Back in the app without an answer from Spotify (the person came back on their own).
+    func checkAuthorizationReturned() {
+        guard state == .authorizing else { return }
+        attemptTask?.cancel()
+        attemptTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(2))
+            guard !Task.isCancelled, let self, self.state == .authorizing else { return }
+            self.state = .failed("Spotify didn't confirm. Tap to try again.")
+        }
     }
 
-    func disconnectForBackground() {
-        if appRemote.isConnected {
-            isBackgroundDisconnect = true
-            appRemote.disconnect()
+    /// Waits for a connection that knows what's playing.
+    func waitUntilReady(timeout: TimeInterval) async -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        while Date() < deadline {
+            if isConnected, isReady { return true }
+            switch state {
+            case .failed, .idle: return false
+            default: break
+            }
+            try? await Task.sleep(for: .milliseconds(100))
         }
+        return isConnected && isReady
     }
 
     /// Handles the `lyricsvisualizer://spotify-callback` redirect from the Spotify app.
-    @discardableResult
-    func handleOpenURL(_ url: URL) -> Bool {
-        guard url.scheme?.lowercased() == Self.redirectURL.scheme?.lowercased() else { return false }
+    /// Other links (the widgets') only open the app.
+    func handleOpenURL(_ url: URL) {
+        guard url.scheme?.lowercased() == Self.redirectURL.scheme, url.host() == Self.redirectURL.host() else { return }
         let params = appRemote.authorizationParameters(from: url)
-
         if let token = params?[SPTAppRemoteAccessTokenKey], !token.isEmpty {
             appRemote.connectionParameters.accessToken = token
             UserDefaults.standard.set(token, forKey: Self.tokenDefaultsKey)
-            wantsConnection = true
-            appRemote.connect()
-            return true
+            mayOpenSpotify = false
+            beginConnecting()
+        } else {
+            state = .failed(params?[SPTAppRemoteErrorDescriptionKey] ?? "Spotify didn't confirm. Tap to try again.")
         }
-
-        if let errorDesc = params?[SPTAppRemoteErrorDescriptionKey], !errorDesc.isEmpty {
-            lastStatusMessage = "Spotify auth error: \(errorDesc)"
-            onConnectionChanged?(false, lastStatusMessage)
-            return true
-        }
-        return false
     }
 
-    func togglePlayPause() {
-        guard appRemote.isConnected else { return }
-        if lastIsPaused {
-            appRemote.playerAPI?.resume(nil)
-        } else {
-            appRemote.playerAPI?.pause(nil)
+    private func beginConnecting() {
+        attemptsLeft = Self.attemptsPerConnect
+        state = .connecting
+        attempt()
+    }
+
+    private func attempt() {
+        attemptsLeft -= 1
+        attemptTask?.cancel()
+        appRemote.connect()
+        attemptTask = Task { [weak self] in
+            try? await Task.sleep(for: Self.attemptTimeout)
+            guard !Task.isCancelled else { return }
+            self?.attemptFailed()
         }
+    }
+
+    private func attemptFailed() {
+        guard state == .connecting else { return }
+        attemptTask?.cancel()
+        guard attemptsLeft <= 0 else {
+            attemptTask = Task { [weak self] in
+                try? await Task.sleep(for: .milliseconds(700))
+                guard !Task.isCancelled, let self, self.state == .connecting else { return }
+                self.attempt()
+            }
+            return
+        }
+        if mayOpenSpotify {
+            openSpotifyToAuthorize()
+        } else {
+            state = .failed("Spotify is asleep. Press play in Spotify, or tap Connect.")
+        }
+    }
+
+    private func openSpotifyToAuthorize() {
+        mayOpenSpotify = false  // once per tap
+        state = .authorizing
+        appRemote.authorizeAndPlayURI("") { [weak self] launched in
+            Task { @MainActor [weak self] in
+                guard let self, !launched else { return }
+                self.state = .failed("Install the Spotify app on this iPhone to connect.")
+            }
+        }
+    }
+
+    // MARK: - Controls
+
+    func togglePlayPause() {
+        guard isConnected else { return }
+        if isPaused { appRemote.playerAPI?.resume(nil) } else { appRemote.playerAPI?.pause(nil) }
+        isPaused.toggle()
     }
 
     func nextTrack() {
-        guard appRemote.isConnected else { return }
+        guard isConnected else { return }
         appRemote.playerAPI?.skip(toNext: nil)
     }
 
     func previousTrack() {
-        guard appRemote.isConnected else { return }
+        guard isConnected else { return }
         appRemote.playerAPI?.skip(toPrevious: nil)
     }
 
     func seek(to seconds: Double) {
-        guard appRemote.isConnected else { return }
-        let ms = Int(max(0, seconds) * 1000.0)
-        appRemote.playerAPI?.seek(toPosition: ms, callback: nil)
+        guard isConnected else { return }
+        appRemote.playerAPI?.seek(toPosition: Int(max(0, seconds) * 1000), callback: nil)
     }
 
-    /// Lightweight poll fallback in case Spotify's push subscription misses a natural track change.
+    /// Asks Spotify what's playing, in case its own updates miss a track change.
     func refreshPlayerState() {
-        guard appRemote.isConnected else { return }
+        guard isConnected else { return }
         appRemote.playerAPI?.getPlayerState { [weak self] result, _ in
             guard let state = result as? any SPTAppRemotePlayerState else { return }
             let snapshot = Self.makeSnapshot(from: state)
-            Task { @MainActor [weak self] in
-                self?.handleSnapshot(snapshot)
-            }
+            Task { @MainActor [weak self] in self?.handle(snapshot) }
         }
     }
 
-    private func authorizeInSpotifyApp() {
-        appRemote.authorizeAndPlayURI("") { [weak self] launched in
-            Task { @MainActor [weak self] in
-                guard let self else { return }
-                if !launched {
-                    self.wantsConnection = false
-                    self.lastStatusMessage = "Install the Spotify app on this iPhone to connect."
-                    self.onConnectionChanged?(false, self.lastStatusMessage)
-                }
-            }
-        }
-    }
+    // MARK: - Player state
 
-    private func handleSnapshot(_ snapshot: SpotifyPlayerSnapshot) {
-        lastIsPaused = !snapshot.isPlaying
+    private func handle(_ snapshot: SpotifyPlayerSnapshot) {
+        guard isConnected else { return }
+        isPaused = !snapshot.isPlaying
+        isReady = true
         onPlayerState?(snapshot)
+    }
 
-        if snapshot.trackURI != lastArtworkURI {
-            lastArtworkURI = snapshot.trackURI
-            let uri = snapshot.trackURI
-            let imageAPI = appRemote.imageAPI
-            appRemote.playerAPI?.getPlayerState { [weak self] result, _ in
-                guard let state = result as? any SPTAppRemotePlayerState else { return }
-                imageAPI?.fetchImage(forItem: state.track, with: CGSize(width: 240, height: 240)) { [weak self] imgResult, _ in
-                    guard let image = imgResult as? UIImage,
-                          let data = image.jpegData(compressionQuality: 0.88) else { return }
-                    Task { @MainActor [weak self] in
-                        guard let decoded = UIImage(data: data) else { return }
-                        self?.onArtwork?(uri, decoded)
-                    }
+    /// Fetches the cover of the song playing. Answers through `onArtwork`; if it fails the next
+    /// call tries again.
+    func fetchArtwork(for uri: String) {
+        guard isConnected, artworkURI != uri else { return }
+        artworkURI = uri
+        let imageAPI = appRemote.imageAPI
+        appRemote.playerAPI?.getPlayerState { [weak self] result, _ in
+            guard let state = result as? any SPTAppRemotePlayerState, state.track.uri == uri, let imageAPI else {
+                Task { @MainActor [weak self] in self?.artworkFailed(uri) }
+                return
+            }
+            imageAPI.fetchImage(forItem: state.track, with: CGSize(width: 300, height: 300)) { [weak self] result, _ in
+                let data = (result as? UIImage)?.jpegData(compressionQuality: 0.9)
+                Task { @MainActor [weak self] in
+                    guard let self else { return }
+                    guard let data, let image = UIImage(data: data) else { return self.artworkFailed(uri) }
+                    if self.artworkURI == uri { self.artworkURI = "" }
+                    self.onArtwork?(uri, image)
                 }
             }
         }
+    }
+
+    private func artworkFailed(_ uri: String) {
+        if artworkURI == uri { artworkURI = "" }
     }
 
     nonisolated private static func makeSnapshot(from state: any SPTAppRemotePlayerState) -> SpotifyPlayerSnapshot {
@@ -195,47 +269,29 @@ extension SpotifyRemoteManager: SPTAppRemoteDelegate {
     nonisolated func appRemoteDidEstablishConnection(_ appRemote: SPTAppRemote) {
         Task { @MainActor [weak self] in
             guard let self else { return }
-            self.isConnected = true
-            self.lastStatusMessage = nil
-            self.onConnectionChanged?(true, nil)
-
+            // Asked to disconnect in the meantime.
+            guard self.state != .idle else { return self.appRemote.disconnect() }
+            self.attemptTask?.cancel()
+            self.mayOpenSpotify = false
+            self.artworkURI = ""
+            self.isReady = false
+            self.state = .connected
             self.appRemote.playerAPI?.delegate = self
             self.appRemote.playerAPI?.subscribe(toPlayerState: { _, _ in })
-            self.appRemote.playerAPI?.getPlayerState { [weak self] result, _ in
-                guard let state = result as? any SPTAppRemotePlayerState else { return }
-                let snapshot = Self.makeSnapshot(from: state)
-                Task { @MainActor [weak self] in
-                    self?.handleSnapshot(snapshot)
-                }
-            }
+            self.refreshPlayerState()
         }
     }
 
     nonisolated func appRemote(_ appRemote: SPTAppRemote, didFailConnectionAttemptWithError error: (any Error)?) {
-        let message = error?.localizedDescription
-        Task { @MainActor [weak self] in
-            guard let self else { return }
-            self.isConnected = false
-            // Stored token likely expired or Spotify isn't awake: re-authorize via Spotify app once.
-            if self.wantsConnection, self.appRemote.connectionParameters.accessToken != nil {
-                self.appRemote.connectionParameters.accessToken = nil
-                UserDefaults.standard.removeObject(forKey: Self.tokenDefaultsKey)
-                self.authorizeInSpotifyApp()
-            } else {
-                self.lastStatusMessage = message ?? "Could not connect to Spotify."
-                self.onConnectionChanged?(false, self.lastStatusMessage)
-            }
-        }
+        Task { @MainActor [weak self] in self?.attemptFailed() }
     }
 
     nonisolated func appRemote(_ appRemote: SPTAppRemote, didDisconnectWithError error: (any Error)?) {
-        let message = error?.localizedDescription
         Task { @MainActor [weak self] in
-            guard let self else { return }
-            self.isConnected = false
-            let silent = self.isBackgroundDisconnect
-            self.isBackgroundDisconnect = false
-            self.onConnectionChanged?(false, silent ? nil : message)
+            // Dropped by Spotify, not by us: try to get it back quietly.
+            guard let self, self.state == .connected else { return }
+            self.isReady = false
+            self.beginConnecting()
         }
     }
 }
@@ -243,8 +299,6 @@ extension SpotifyRemoteManager: SPTAppRemoteDelegate {
 extension SpotifyRemoteManager: SPTAppRemotePlayerStateDelegate {
     nonisolated func playerStateDidChange(_ playerState: any SPTAppRemotePlayerState) {
         let snapshot = Self.makeSnapshot(from: playerState)
-        Task { @MainActor [weak self] in
-            self?.handleSnapshot(snapshot)
-        }
+        Task { @MainActor [weak self] in self?.handle(snapshot) }
     }
 }

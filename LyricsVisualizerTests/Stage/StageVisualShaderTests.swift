@@ -1,3 +1,4 @@
+import AppKit
 import Metal
 import Testing
 @testable import LyricsVisualizer
@@ -19,5 +20,31 @@ struct StageVisualFamilyTests {
         let all = StageVisual.Family.allCases.flatMap(\.members)
         #expect(all.count == StageVisual.allCases.count)
         #expect(Set(all) == Set(StageVisual.allCases))
+    }
+}
+
+@Suite("Lights in a window that changes size")
+@MainActor
+struct StageVisualResizeTests {
+    /// The picture has to match the new size at once, playing or paused: the old one would be
+    /// stretched over the window until the next frame.
+    @Test(arguments: [true, false])
+    func redrawsWithTheWindow(moving: Bool) throws {
+        try #require(MTLCreateSystemDefaultDevice() != nil)
+        let window = NSWindow(contentRect: CGRect(x: 0, y: 0, width: 400, height: 200), styleMask: [.borderless],
+                              backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        let view = StageVisualView.VisualView()
+        let colour = AlbumColor.demo
+        view.settings = .init(visual: .drops, first: colour, second: colour, moving: moving, wordStarts: [],
+                              clock: PlaybackClock(), offset: 0, levels: nil)
+        window.contentView = view
+        window.orderBack(nil)
+        for size in [CGSize(width: 400, height: 200), CGSize(width: 900, height: 300), CGSize(width: 500, height: 640)] {
+            window.setContentSize(size)
+            window.layoutIfNeeded()
+            #expect(view.drawnSize == size, "drawn \(view.drawnSize), drawable \(view.drawableSize), bounds \(view.bounds.size)")
+        }
     }
 }

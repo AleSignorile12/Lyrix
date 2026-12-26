@@ -60,6 +60,10 @@ struct AppCommands: Commands {
             Divider()
         }
 
+        CommandGroup(replacing: .help) {
+            Button("Welcome to Lyrix") { openWindow(id: WelcomeView.window) }
+        }
+
         CommandMenu("Lyrics") {
             Button(app.lyricsOn ? "Hide Lyrics" : "Show Lyrics") {
                 app.setLyrics(!app.lyricsOn)
@@ -72,6 +76,9 @@ struct AppCommands: Commands {
             Button("Move Desktop Lyrics") { app.editOverlayPosition() }
                 .keyboardShortcut("e", modifiers: [.command, .shift])
             Divider()
+            Button(model.clock.isRunning ? "Pause" : "Play") { Task { await model.send(.playPause) } }
+                .keyboardShortcut(.space, modifiers: [])
+                .disabled(model.track == nil)
             Button("Back 5 Seconds") { Task { await model.send(.seekBy(-5)) } }
                 .keyboardShortcut(.leftArrow, modifiers: [])
                 .disabled(model.track == nil)

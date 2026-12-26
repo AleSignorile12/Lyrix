@@ -15,6 +15,8 @@ struct LyricsPhoneEntry: TimelineEntry {
     let progress: Double
     /// Still playing at this entry's time (false once the song has run out).
     let isPlaying: Bool
+    /// The song has run out and the app, asleep, can't know what came next.
+    var hasEnded: Bool { snapshot.isFinished(at: date) }
 
     init(date: Date, snapshot: WidgetSnapshot, previous: String?, current: String, next: String?, progress: Double) {
         self.date = date
@@ -32,18 +34,20 @@ struct LyricsPhoneEntry: TimelineEntry {
                   next: active.next, progress: snapshot.progress(at: date))
     }
 
-    /// The big words: the line being sung; before the first line a note with the first line
-    /// under it; after the last, the artist (the title is already at the top).
+    /// The big words: the line being sung, or a note while there are none (title and artist
+    /// are already at the top). Before the first line, that line is under the note.
     var headline: String {
-        if snapshot.isLyric(currentLine) { return currentLine }
+        if snapshot.isLyric(currentLine), !hasEnded { return currentLine }
         guard snapshot.hasTrack else { return currentLine }
-        if !snapshot.lines.isEmpty, nextLine == snapshot.lines.first?.text { return "♪" }
-        return snapshot.artist.isEmpty ? snapshot.trackTitle : snapshot.artist
+        if hasEnded { return "Song ended" }
+        return "♪"
     }
 
     /// The small line under it: what's sung next.
     var subline: String? {
-        if snapshot.isLyric(currentLine) || headline == "♪" { return nextLine.flatMap { $0.isEmpty ? nil : $0 } }
+        if !snapshot.hasTrack { return "Tap to open Lyrix" }
+        if hasEnded { return "Tap ↻ for what's playing now" }
+        if snapshot.isLyric(currentLine) || nextLine == snapshot.lines.first?.text { return nextLine.flatMap { $0.isEmpty ? nil : $0 } }
         return nil
     }
 }
@@ -61,6 +65,7 @@ struct LyricsPhoneProvider: TimelineProvider {
     func getTimeline(in context: Context, completion: @escaping (Timeline<LyricsPhoneEntry>) -> Void) {
         let now = Date()
         let snapshot = WidgetSnapshotStore.load()
+        if snapshot.isFinished(at: now) { Task { await LyricsActivityAttributes.endFinished() } }
         // Lyric changes only: the record spins in the Vinyl widget, so nothing here interrupts it.
         var entries = snapshot.scheduledEntries(from: now, maxEntries: 180).map { step in
             LyricsPhoneEntry(date: step.date, snapshot: snapshot, previous: step.previous, current: step.current,
@@ -76,7 +81,7 @@ struct LyricsPhoneProvider: TimelineProvider {
     }
 }
 
-// MARK: - Home Screen views (small and medium)
+// MARK: - Home Screen (small and medium) and Lock Screen views
 
 struct LyricsPhoneWidgetView: View {
     @Environment(\.widgetFamily) private var family
@@ -91,6 +96,7 @@ struct LyricsPhoneWidgetView: View {
         Group {
             switch family {
             case .systemMedium: mediumView
+            case .accessoryRectangular: lockScreenView
             default: smallView
             }
         }
@@ -99,6 +105,9 @@ struct LyricsPhoneWidgetView: View {
             if isFullColor && showsBackground { snapshot.accent.darkSurface } else { Color.clear }
         }
     }
+
+    // In both sizes the top and the bottom have a fixed height and are always there: only the
+    // words in between change, inside the space that's left.
 
     // Small: cover and title on top, the line in the middle, the time along the bottom.
     private var smallView: some View {
@@ -109,12 +118,10 @@ struct LyricsPhoneWidgetView: View {
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(.white.opacity(0.85))
                     .lineLimit(1)
-                    .minimumScaleFactor(0.8)
             }
-            Spacer(minLength: 0)
+            .frame(height: 24)
             lyric(size: 17, lines: 4)
-            Spacer(minLength: 0)
-            if snapshot.hasTrack && snapshot.duration > 0 { progressBar(height: 3) }
+            timeAndSync
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
     }
@@ -127,16 +134,13 @@ struct LyricsPhoneWidgetView: View {
                     Text(snapshot.hasTrack ? snapshot.trackTitle : "Lyrix")
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(.white.opacity(0.9))
-                    if snapshot.hasTrack && !snapshot.artist.isEmpty && entry.headline != snapshot.artist {
-                        Text(snapshot.artist)
-                            .font(.system(size: 11, weight: .medium))
-                            .foregroundStyle(.white.opacity(0.6))
-                    }
+                    Text(snapshot.artist.isEmpty ? " " : snapshot.artist)
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(.white.opacity(0.6))
                 }
                 .lineLimit(1)
-                Spacer(minLength: 0)
-                lyric(size: 17, lines: 3)
-                Spacer(minLength: 0)
+                .frame(height: 30, alignment: .top)
+                lyric(size: 17, lines: 2)
                 controls
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
@@ -145,14 +149,46 @@ struct LyricsPhoneWidgetView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
     }
 
+    // Lock Screen: title and update button on top, always in place; the line under them. Unlike
+    // the Live Activity it has the whole song in advance, so it goes on with the app closed.
+    private var lockScreenView: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 6) {
+                Text(snapshot.hasTrack ? snapshot.trackTitle : "Lyrix")
+                    .font(.system(size: 12, weight: .semibold))
+                    .lineLimit(1)
+                    .opacity(0.75)
+                Spacer(minLength: 0)
+                Button(intent: IOSWidgetPlaybackIntent(action: "sync")) {
+                    Image(systemName: "arrow.clockwise")
+                        .font(.system(size: 12, weight: .bold))
+                        .frame(width: 26, height: 18)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Update to the song playing now")
+            }
+            .frame(height: 18)
+            Text(entry.headline)
+                .font(.system(size: 16, weight: .heavy))
+                .lineLimit(2)
+                .minimumScaleFactor(0.7)
+                .contentTransition(.opacity)
+                .widgetAccentable()
+                .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .topLeading)
+                .clipped()
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    /// Takes whatever space is left and never asks for more: long lines get smaller instead.
     private func lyric(size: CGFloat, lines: Int) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 3) {
             Text(entry.headline)
                 .font(.system(size: size, weight: .heavy))
                 .foregroundStyle(.white)
                 .lineLimit(lines)
                 .minimumScaleFactor(0.6)
-                .fixedSize(horizontal: false, vertical: true)
                 .contentTransition(.opacity)
             if let next = entry.subline {
                 Text(next)
@@ -161,8 +197,33 @@ struct LyricsPhoneWidgetView: View {
                     .lineLimit(1)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .leading)
+        .clipped()
         .accessibilityElement(children: .combine)
+    }
+
+    /// The time and the update button, always in the same place. The button is there while the
+    /// song plays too: with the app asleep, a jump made in the player only shows after a tap.
+    private var timeAndSync: some View {
+        HStack(spacing: 10) {
+            progressBar(height: 3)
+                .opacity(snapshot.hasTrack && snapshot.duration > 0 ? 1 : 0)
+            syncButton
+        }
+        .frame(height: 26)
+    }
+
+    /// Wakes the app in the background to ask the players what's on.
+    private var syncButton: some View {
+        Button(intent: IOSWidgetPlaybackIntent(action: "sync")) {
+            Image(systemName: "arrow.clockwise")
+                .font(.system(size: 13, weight: .bold))
+                .foregroundStyle(.white)
+                .frame(width: 26, height: 26)
+                .background(.white.opacity(0.16), in: .circle)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Update to the song playing now")
     }
 
     private var controls: some View {
@@ -191,8 +252,9 @@ struct LyricsPhoneWidgetView: View {
             .buttonStyle(.plain)
             .accessibilityLabel("Next")
 
-            if snapshot.hasTrack && snapshot.duration > 0 { progressBar(height: 3) }
+            timeAndSync
         }
+        .frame(height: 26)
     }
 
     private func progressBar(height: CGFloat) -> some View {
@@ -212,7 +274,7 @@ struct LyricsPhoneWidgetView: View {
     private func coverArt(size: CGFloat) -> some View {
         let radius = size * (size < 40 ? 0.22 : 0.12)
         return Group {
-            if let data = snapshot.artworkJPEG, let image = UIImage(data: data) {
+            if let image = WidgetCover.image(snapshot.artworkJPEG) {
                 Image(uiImage: image)
                     .resizable()
                     .widgetAccentedRenderingMode(.fullColor)
@@ -246,7 +308,7 @@ struct LyricsPhoneWidget: Widget {
         }
         .configurationDisplayName("Synced Lyrics")
         .description("The line being sung, in time with the song.")
-        .supportedFamilies([.systemSmall, .systemMedium])
+        .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular])
         // Phone only: iOS would otherwise offer the small one in the car too.
         .disfavoredLocations([.carPlay], for: [.systemSmall])
     }

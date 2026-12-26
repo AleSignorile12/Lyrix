@@ -29,16 +29,25 @@ final class StageController: NSObject, NSWindowDelegate {
     private func open() {
         guard let content else { return }
         let screen = NSApp.keyWindow?.screen ?? NSScreen.main
-        let window = NSWindow(contentRect: screen?.visibleFrame ?? CGRect(x: 0, y: 0, width: 1200, height: 750),
-                              styleMask: [.titled, .closable, .resizable, .fullSizeContentView],
-                              backing: .buffered, defer: false)
+        let frame = screen.map(Self.fullScreenFrame) ?? CGRect(x: 0, y: 0, width: 1200, height: 750)
+        let window = StageWindow(contentRect: frame, styleMask: [.titled, .closable, .resizable, .fullSizeContentView],
+                                 backing: .buffered, defer: false)
         window.configureForLyrics(title: "Lyrics", content: content())
+        window.setFrame(frame, display: false)
         window.collectionBehavior = [.fullScreenPrimary]
         window.delegate = self
         self.window = window
+        window.alphaValue = 0  // or it flashes at full size before macOS animates it in
         NSApp.activate()
         window.makeKeyAndOrderFront(nil)
         enter(attempt: 0)
+    }
+
+    /// Where macOS puts a full screen window: all of the screen, below the camera housing.
+    private static func fullScreenFrame(_ screen: NSScreen) -> CGRect {
+        var frame = screen.frame
+        frame.size.height -= screen.safeAreaInsets.top
+        return frame
     }
 
     private func enter(attempt: Int) {
@@ -48,7 +57,8 @@ final class StageController: NSObject, NSWindowDelegate {
         Task { [weak self, weak window] in
             try? await Task.sleep(for: .seconds(0.4))
             guard let self, let window, window === self.window, !self.isMoving,
-                  !window.styleMask.contains(.fullScreen), attempt < 10 else { return }
+                  !window.styleMask.contains(.fullScreen) else { return }
+            guard attempt < 10 else { window.alphaValue = 1; return }
             self.enter(attempt: attempt + 1)
         }
     }
@@ -58,7 +68,10 @@ final class StageController: NSObject, NSWindowDelegate {
         if window.styleMask.contains(.fullScreen) { window.toggleFullScreen(nil) } else { window.close() }
     }
 
-    func windowWillEnterFullScreen(_ notification: Notification) { isMoving = true }
+    func windowWillEnterFullScreen(_ notification: Notification) {
+        isMoving = true
+        window?.alphaValue = 1
+    }
 
     func windowDidEnterFullScreen(_ notification: Notification) {
         isMoving = false
@@ -89,6 +102,12 @@ final class StageController: NSObject, NSWindowDelegate {
         // Asked for again while it was leaving: start over with a new window.
         if isWanted { Task { self.open() } } else { onClose() }
     }
+}
+
+/// Starts out at its full screen size, so the move to full screen doesn't stretch the picture.
+/// macOS would otherwise shrink it to fit below the menu bar.
+private final class StageWindow: NSWindow {
+    override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect { frameRect }
 }
 
 /// The Mini Player: the same stage in a small window that stays above the others, on every
