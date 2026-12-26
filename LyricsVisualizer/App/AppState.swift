@@ -37,6 +37,9 @@ final class AppState {
     private let widgetSync: WidgetSync
 
     var page: Page = .nowPlaying
+    /// SwiftUI's way to open a window, handed over by the menu commands: the Dock and the Mini
+    /// Player (AppKit windows) have none of their own.
+    @ObservationIgnored var openMainWindow: () -> Void = {}
     private(set) var displayMode = DisplayMode(rawValue: UserDefaults.standard.string(forKey: "displayMode") ?? "") ?? .stage {
         didSet { UserDefaults.standard.set(displayMode.rawValue, forKey: "displayMode") }
     }
@@ -152,6 +155,18 @@ final class AppState {
     }
 
     func isShowing(_ mode: DisplayMode) -> Bool { lyricsOn && displayMode == mode }
+
+    /// Brings the main window back on Now Playing: closed, in the Dock or behind other windows.
+    func showNowPlaying() {
+        page = .nowPlaying
+        reopenMainWindow()
+    }
+
+    /// The same, on the page it was left on.
+    func reopenMainWindow() {
+        NSApp.activate()
+        openMainWindow()
+    }
 
     func showMiniButtons(_ visible: Bool) { mini.showButtons(visible) }
 

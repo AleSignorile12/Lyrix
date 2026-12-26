@@ -51,7 +51,12 @@ final class PlayerModel {
     var albumColor: AlbumColor.RGB? { coverColor.map { AlbumColor.guarded($0) } }
     /// The cover's main colour as it is, for the stage's field.
     private(set) var coverColor: AlbumColor.RGB?
-    private(set) var clock = PlaybackClock()
+    private(set) var clock = PlaybackClock() {
+        didSet { if isPlaying != clock.isRunning { isPlaying = clock.isRunning } }
+    }
+    /// For the menus. `clock` changes with every reading, once a second, and a menu made again
+    /// while it's open loses the pointer and closes its submenus.
+    private(set) var isPlaying = false
     private(set) var lastSample: PositionSample?
     private(set) var lastErrorMs: Double?
     private(set) var lastSnapAt: ContinuousClock.Instant?
@@ -168,7 +173,7 @@ final class PlayerModel {
             return
         }
         let switched = kind != activeKind
-        activeKind = kind
+        if switched { activeKind = kind }  // the menus read it too
         let trackChanged = switched || sample.trackID != track?.id
         if trackChanged {
             await readTrack(of: kind)

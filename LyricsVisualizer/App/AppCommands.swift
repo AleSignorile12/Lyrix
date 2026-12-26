@@ -23,6 +23,7 @@ struct AppCommands: Commands {
     @Environment(\.openWindow) private var openWindow
 
     var body: some Commands {
+        let _ = app.openMainWindow = { [openWindow] in openWindow(id: AppState.mainWindow) }
         // File menu: your own synced lyrics for the song that's playing (Plan B, offline).
         // The control center presents the Open panel, so bring it up first.
         CommandGroup(replacing: .newItem) {
@@ -76,7 +77,7 @@ struct AppCommands: Commands {
             Button("Move Desktop Lyrics") { app.editOverlayPosition() }
                 .keyboardShortcut("e", modifiers: [.command, .shift])
             Divider()
-            Button(model.clock.isRunning ? "Pause" : "Play") { Task { await model.send(.playPause) } }
+            Button(model.isPlaying ? "Pause" : "Play") { Task { await model.send(.playPause) } }
                 .keyboardShortcut(.space, modifiers: [])
                 .disabled(model.track == nil)
             Button("Back 5 Seconds") { Task { await model.send(.seekBy(-5)) } }

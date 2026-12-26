@@ -31,7 +31,7 @@
 - **Platforms:** macOS 26.0+ (main app + Desktop Widgets) and iOS 26.0+ on iPhone (companion app + Home Screen Widgets + Live Activities).
 - **Language:** Swift 6 (`MainActor` default isolation) with SwiftUI, Core Animation, CoreText, Metal shaders, Core Audio, ScriptingBridge, WidgetKit, and ActivityKit. One third-party dependency on iOS: the official `SpotifyiOS.xcframework` for App Remote playback.
 - **Privacy:** everything runs locally on your device. No accounts, no analytics, no backend (see [Privacy](PRIVACY.md)).
-- **Status:** 138 unit tests passing across 32 suites; live on [External TestFlight](https://testflight.apple.com/join/AVmcdYcA); current build `0.1 (5)` on macOS and iOS.
+- **Status:** 139 unit tests passing across 33 suites; live on [External TestFlight](https://testflight.apple.com/join/AVmcdYcA); current builds: macOS `0.1 (7)`, iOS `0.1 (5)`.
 
 ---
 
@@ -84,7 +84,7 @@ flowchart LR
 On macOS, three modes outside the Control Center (one active at a time):
 
 1. **Full Screen (`⇧⌘F`)** — music-reactive stage with 22 custom Metal moving-light visuals (**Beam**, **Aurora**, **Deep Space**, **Horizon**, **Silk**, and more), custom colours, images, or videos. Layouts include **Stardust** (hand-drawn chalk particle typography that morphs into a spinning vinyl record between lines), **Poster** (edge-to-edge rows), **Word**, and **Lines**, with 15 display typefaces and combinable row animations.
-2. **Mini Player (`⇧⌘M`)** — always-on-top floating window available across all Spaces, either as a **Vinyl Card** (60 fps spinning record with real cover art and word-by-word lyrics) or compact stage view.
+2. **Mini Player (`⇧⌘M`)** — always-on-top floating window available across all Spaces, either as a **Vinyl Card** (60 fps spinning record with real cover art and word-by-word lyrics) or compact stage view. The main window can be reopened from it, from the Dock icon or from the menu bar item.
 3. **Desktop Overlay** — borderless, non-activating `NSPanel` floating over other apps, with high-contrast backing, adjustable size (24–96 pt), and drag-to-reposition.
 
 Plus two WidgetKit widgets shared across macOS and iOS:
@@ -119,7 +119,7 @@ Full privacy policy: **[PRIVACY.md](PRIVACY.md)**.
 - **UI & Graphics:** SwiftUI, AppKit (`NSPanel` / `NSWindow`), Core Animation (`CALayer` mask fills), CoreText, Metal shaders (`StageVisuals`)
 - **Audio & Sync:** ScriptingBridge, `DistributedNotificationCenter`, Core Audio process tap, Apple on-device voice isolation, `MediaPlayer` (`MPMusicPlayerController`), `SpotifyiOS.xcframework`
 - **Extensions:** WidgetKit (`AppIntent` / `AudioPlaybackIntent`), ActivityKit (Live Activities & Dynamic Island)
-- **Testing:** Swift Testing (`138 tests` across `32 suites`)
+- **Testing:** Swift Testing (`139 tests` across `33 suites`)
 
 ---
 
@@ -145,7 +145,7 @@ Lyrix/
 ├── LyricsVisualizerIOS/          iOS companion app (Apple Music, Spotify App Remote, Live Activities)
 ├── LyricsVisualizerIOSWidgets/   iOS Home Screen Widgets (Synced Lyrics + Vinyl) & Live Activity UI
 ├── Shared/                       LRCLIB client, playback rules, WidgetSnapshot, VinylWidget, ActivityKit attributes & intents
-├── LyricsVisualizerTests/        138 Swift Testing unit tests (32 suites)
+├── LyricsVisualizerTests/        139 Swift Testing unit tests (33 suites)
 ├── Config/                       Info.plist & entitlements for macOS, iOS, and widget extensions
 ├── Frameworks/                   SpotifyiOS.xcframework (iOS App Remote SDK)
 ├── LyricsVisualizer.xcodeproj    Xcode project (internal target/bundle names kept for compatibility)
@@ -177,14 +177,14 @@ To build completely offline (no LRCLIB or artwork network calls), add `OFFLINE_O
 
 ## Status: what is verified and what isn't
 
-Current build: `0.1 (5)` on macOS and iOS.
+Current builds: macOS `0.1 (7)`, iOS `0.1 (5)`.
 
 **Verified**
 
 - macOS app + macOS widgets and iOS app + iOS widgets compile cleanly in both Debug and Release archive configurations.
-- Build `0.1 (5)` passed Beta App Review for macOS and is live on [External TestFlight](https://testflight.apple.com/join/AVmcdYcA) for macOS and iOS. Both share one bundle ID; iOS is iPhone-only.
+- Build `0.1 (5)` passed Beta App Review for macOS and is live on [External TestFlight](https://testflight.apple.com/join/AVmcdYcA) for macOS and iOS. macOS `0.1 (7)` was submitted for Beta App Review on 26 Dec 2026. Both share one bundle ID; iOS is iPhone-only.
 - App Store texts and iPhone 6.9" screenshots are in [`AppStore/`](AppStore/AppStoreConnect.md).
-- All **138 unit tests across 32 suites** pass on macOS (LRC parser, playback clock rules, contrast ratios, LRCLIB retries, word timing, beat detector, stage shaders, custom colours, background media, Stardust layout, and widget timelines).
+- All **139 unit tests across 33 suites** pass on macOS (LRC parser, playback clock rules, contrast ratios, LRCLIB retries, word timing, beat detector, stage shaders, custom colours, background media, Stardust layout, and widget timelines).
 - Live macOS playback sync measured on Spotify and Apple Music; Demo mode, per-song timing offset, `.lrc` file import, Desktop Overlay, Full Screen layouts, and Mini Player tested on macOS.
 - iOS app, Home Screen widgets, and Live Activities verified in simulator and on physical iPhone.
 
