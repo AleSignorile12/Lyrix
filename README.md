@@ -182,7 +182,7 @@ Current build: `0.1 (5)` on macOS and iOS.
 **Verified**
 
 - macOS app + macOS widgets and iOS app + iOS widgets compile cleanly in both Debug and Release archive configurations.
-- iOS `0.1 (5)` is live on [External TestFlight](https://testflight.apple.com/join/AVmcdYcA). macOS `0.1 (5)` was submitted for Beta App Review on 26 Dec 2026; until it is approved, testers get macOS `0.1 (2)`. Both share one bundle ID; iOS is iPhone-only.
+- Build `0.1 (5)` passed Beta App Review for macOS and is live on [External TestFlight](https://testflight.apple.com/join/AVmcdYcA) for macOS and iOS. Both share one bundle ID; iOS is iPhone-only.
 - App Store texts and iPhone 6.9" screenshots are in [`AppStore/`](AppStore/AppStoreConnect.md).
 - All **138 unit tests across 32 suites** pass on macOS (LRC parser, playback clock rules, contrast ratios, LRCLIB retries, word timing, beat detector, stage shaders, custom colours, background media, Stardust layout, and widget timelines).
 - Live macOS playback sync measured on Spotify and Apple Music; Demo mode, per-song timing offset, `.lrc` file import, Desktop Overlay, Full Screen layouts, and Mini Player tested on macOS.
