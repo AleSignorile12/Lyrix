@@ -38,6 +38,22 @@ struct StageView: View {
                     }
                     .padding([.horizontal, .bottom], margin)
                 }
+                .overlay(alignment: .topTrailing) {  // the bottom row is full at the smallest size
+                    if isMini, controlsShownAt != nil {
+                        Button("Show Now Playing Window", systemImage: "macwindow") { app.showNowPlaying() }
+                            .labelStyle(.iconOnly)
+                            .font(.system(size: 13, weight: .semibold))
+                            .frame(width: 30, height: 30)
+                            .background(.regularMaterial, in: .circle)
+                            .contentShape(.circle)
+                            .buttonStyle(PressableStyle())
+                            .help("Show Now Playing Window")
+                            .padding(8)
+                            .foregroundStyle(palette.ink.color)
+                            .environment(\.colorScheme, palette.isDark ? .dark : .light)
+                            .transition(.opacity)
+                    }
+                }
         }
         .ignoresSafeArea()
         .onContinuousHover { phase in

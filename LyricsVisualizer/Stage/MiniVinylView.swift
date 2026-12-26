@@ -26,13 +26,14 @@ struct MiniVinylView: View {
 
         GeometryReader { proxy in
             let compact = proxy.size.height < 210
+            let isNarrow = proxy.size.width < 480
             let discSize = min(max(proxy.size.height - (compact ? 36 : 48), 96), min(proxy.size.width * 0.36, 220))
 
             ZStack {
                 surface.ignoresSafeArea()
 
                 HStack(spacing: compact ? 16 : 22) {
-                    leftColumn(palette: palette, compact: compact)
+                    leftColumn(palette: palette, compact: compact, isNarrow: isNarrow)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
 
                     SpinningVinylDisc(
@@ -68,7 +69,7 @@ struct MiniVinylView: View {
     }
 
     @ViewBuilder
-    private func leftColumn(palette: StagePalette, compact: Bool) -> some View {
+    private func leftColumn(palette: StagePalette, compact: Bool, isNarrow: Bool) -> some View {
         VStack(alignment: .leading, spacing: compact ? 4 : 6) {
             // Top eyebrow: track title + artist
             HStack(spacing: 6) {
@@ -91,6 +92,7 @@ struct MiniVinylView: View {
                         .foregroundStyle(.white.opacity(0.75))
                 }
                 Spacer(minLength: 0)
+                if isNarrow { nowPlayingButton }  // the bottom row is full
             }
             .padding(.top, isHovering ? 12 : 0)
 
@@ -113,6 +115,8 @@ struct MiniVinylView: View {
                     Spacer(minLength: 0)
                 }
 
+                if !isNarrow { nowPlayingButton }
+
                 Button("Switch to Stage view", systemImage: "rectangle.on.rectangle") {
                     miniStyle = .stage
                 }
@@ -132,6 +136,15 @@ struct MiniVinylView: View {
                 .help("Full Screen")
             }
         }
+    }
+
+    private var nowPlayingButton: some View {
+        Button("Show Now Playing Window", systemImage: "macwindow") { app.showNowPlaying() }
+            .labelStyle(.iconOnly)
+            .font(.system(size: 13, weight: .semibold))
+            .foregroundStyle(.white.opacity(0.75))
+            .buttonStyle(.plain)
+            .help("Show Now Playing Window")
     }
 
     private func lineText(_ line: WordLine) -> String {

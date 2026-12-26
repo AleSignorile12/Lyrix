@@ -15,6 +15,7 @@ struct MenuBarContent: View {
             Text("Nothing playing")
         }
         Divider()
+        Button("Show Now Playing Window") { app.showNowPlaying() }
         Toggle("Show Lyrics", isOn: Binding(get: { app.lyricsOn },
                                             set: { app.setLyrics($0) }))
         Picker("Show As", selection: Binding(get: { app.displayMode },
@@ -23,7 +24,7 @@ struct MenuBarContent: View {
         }
         Button("Move Desktop Lyrics") { app.editOverlayPosition() }
         Divider()
-        Button(model.clock.isRunning ? "Pause" : "Play") { Task { await model.send(.playPause) } }
+        Button(model.isPlaying ? "Pause" : "Play") { Task { await model.send(.playPause) } }
             .disabled(model.activeKind == nil)
         Button("Next Track") { Task { await model.send(.nextTrack) } }
             .disabled(model.activeKind == nil)

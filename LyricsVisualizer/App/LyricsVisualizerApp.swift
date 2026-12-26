@@ -2,11 +2,14 @@ import SwiftUI
 
 @main
 struct LyricsVisualizerApp: App {
+    @NSApplicationDelegateAdaptor private var delegate: AppDelegate
     @State private var app: AppState
     @AppStorage(Pref.showMenuBarItem) private var showMenuBarItem = false
 
     init() {
-        _app = State(initialValue: AppState(model: PlayerModel(), lyrics: LyricsStore()))
+        let app = AppState(model: PlayerModel(), lyrics: LyricsStore())
+        _app = State(initialValue: app)
+        delegate.app = app
     }
 
     /// Debug builds only: launch with `-LVAppearance light` or `dark` to check both
@@ -55,6 +58,19 @@ struct LyricsVisualizerApp: App {
             MenuBarContent(app: app)
         }
         .menuBarExtraStyle(.menu)
+    }
+}
+
+/// A click on the Dock icon brings the main window back. macOS does it only when no window at
+/// all is open, and the Mini Player counts as one.
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    weak var app: AppState?
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        // In full screen the click only comes back to the lyrics.
+        guard let app, !app.isShowing(.stage) else { return true }
+        app.reopenMainWindow()
+        return false
     }
 }
 
